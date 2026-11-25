@@ -44,6 +44,16 @@ class BaseWebViewBridge:
                 from PyObjCTools import AppHelper
 
                 def front() -> None:
+                    try:
+                        native.focus = True
+                    except Exception:
+                        pass
+                    try:
+                        import AppKit
+
+                        AppKit.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+                    except Exception:
+                        pass
                     native.makeKeyAndOrderFront_(None)
                     native.orderFrontRegardless()
 
@@ -63,13 +73,17 @@ class BaseWebViewBridge:
                 raise SessionError("pywebview is required for bridge window") from exc
 
             self._loaded_event.clear()
+            # Always keep focus=True: on macOS pywebview's WindowHost.canBecomeKeyWindow()
+            # returns self.focus, so creating a hidden window with focus=False permanently
+            # prevents it from ever accepting keyboard/mouse input when shown later.
             win = webview.create_window(
                 self.window_title,
                 self.url,
                 width=self.width,
                 height=self.height,
                 hidden=not visible,
-                focus=visible,
+                focus=True,
+                text_select=True,
             )
             self._login_window_shown = visible
             win.events.loaded += lambda: self._loaded_event.set()

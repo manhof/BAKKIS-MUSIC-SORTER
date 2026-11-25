@@ -349,3 +349,47 @@ def test_promo_priority_prefetch_skips_dismissed_and_avoids_sync_dsp(tmp_path: P
         store.close()
 
 
+def test_bridge_hidden_window_keeps_focus_and_text_select(monkeypatch) -> None:
+    """Hidden bridge windows must still be created with focus=True and text_select=True
+    so macOS WindowHost.canBecomeKeyWindow() allows typing/clicking once shown."""
+    import sys
+    import types
+    from bakkis_sorter.bridge import BaseWebViewBridge
+
+    captured: dict = {}
+
+    class _DummyEvents:
+        def __init__(self) -> None:
+            self.loaded = _DummySignal()
+            self.closed = _DummySignal()
+
+    class _DummySignal:
+        def __iadd__(self, fn):
+            fn()
+            return self
+
+    class _DummyWindow:
+        def __init__(self) -> None:
+            self.events = _DummyEvents()
+            self.native = None
+
+        def show(self) -> None:
+            pass
+
+    def fake_create_window(*args, **kwargs):
+        captured["args"] = args
+        captured["kwargs"] = kwargs
+        return _DummyWindow()
+
+    fake_webview = types.ModuleType("webview")
+    fake_webview.create_window = fake_create_window  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "webview", fake_webview)
+
+    bridge = BaseWebViewBridge(window_title="Test Login", url="https://inflyteapp.com/promos")
+    bridge._ensure_window(visible=False)
+    assert captured["kwargs"]["hidden"] is True
+    assert captured["kwargs"]["focus"] is True
+    assert captured["kwargs"]["text_select"] is True
+
+
+
