@@ -44,13 +44,12 @@ def draw(scale: int) -> Image.Image:
         c = tuple(int(a + (b - a) * t) for a, b in zip((250, 250, 251), (232, 234, 238)))
         d.line([(0, y), (W * s, y)], fill=c)
 
-    # Logo (white artwork, drawn in ink on the light background)
-    logo = Image.open(ROOT / "bakkis_sorter" / "web" / "img" / "logo-boxed.png").convert("RGBA")
-    lw = 150 * s
-    logo = logo.resize((lw, int(logo.height * lw / logo.width)), Image.LANCZOS)
-    tinted = Image.new("RGBA", logo.size, INK + (0,))
-    tinted.putalpha(logo.getchannel("A"))
-    img.paste(tinted, ((W * s - lw) // 2, 34 * s), tinted)
+    # App icon mark (Music Sorter's own generic equalizer icon)
+    icon_path = ROOT / "assets" / "icon" / "icon-1024.png"
+    icon = Image.open(icon_path).convert("RGBA")
+    iw = 48 * s
+    icon = icon.resize((iw, iw), Image.LANCZOS)
+    img.paste(icon, ((W * s - iw) // 2, 24 * s), icon)
 
     title = font(15 * s, bold=True)
     sub = font(12 * s)

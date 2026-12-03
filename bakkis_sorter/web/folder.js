@@ -9,12 +9,6 @@ import { modal, toast } from "./toasts.js";
 const $ = (id) => document.getElementById(id);
 const body = document.body;
 
-export const FOLLOW_LINKS = [
-  ["Instagram", "https://instagram.com/bakkismusic"],
-  ["SoundCloud", "https://soundcloud.com/bakkismusic"],
-  ["Spotify", "https://open.spotify.com/artist/77E3j4V0F4KzL8dE99aXkE"],
-];
-
 export async function pickFolderPath() {
   try {
     return await api("choose_folder");

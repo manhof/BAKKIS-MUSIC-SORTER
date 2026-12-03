@@ -19,10 +19,12 @@ sonare_datas, sonare_binaries, sonare_hidden = collect_all("libsonare")
 
 datas = [
     (str(ROOT / "bakkis_sorter" / "web"), "bakkis_sorter/web"),
+    (str(ROOT / "LICENSE"), "."),
+    (str(ROOT / "THIRD_PARTY_LICENSES.txt"), "."),
 ] + sonare_datas
 
 binaries = sonare_binaries
-hiddenimports = ["webview.platforms.cocoa", "libsonare"] + sonare_hidden
+hiddenimports = ["webview.platforms.cocoa", "libsonare", "tinytag"] + sonare_hidden
 
 a = Analysis(
     [str(ROOT / "main.py")],
@@ -30,7 +32,7 @@ a = Analysis(
     datas=datas,
     binaries=binaries,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "PIL", "pytest", "PyInstaller", "setuptools"],
+    excludes=["tkinter", "PIL", "pytest", "PyInstaller", "setuptools", "mutagen"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)

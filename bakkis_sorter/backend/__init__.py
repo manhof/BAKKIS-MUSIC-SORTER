@@ -25,7 +25,7 @@ from ..session import Journal, Session, SessionError
 from .diagnostics import DiagnosticsApiMixin
 from .library import LibraryApiMixin, SAVE_TOTAL_EVERY, SUPPORT_NUDGE_AT
 from .promos import PromoApiMixin
-from .settings import OPEN_URL_HOSTS, OPEN_URL_MAIL, SettingsApiMixin
+from .settings import ISSUES_URL, OPEN_URL_HOSTS, SettingsApiMixin
 
 PREFETCH_AHEAD = 8
 
@@ -156,7 +156,7 @@ __all__ = [
     "DiagnosticsApiMixin",
     "LibraryApiMixin",
     "OPEN_URL_HOSTS",
-    "OPEN_URL_MAIL",
+    "ISSUES_URL",
     "PREFETCH_AHEAD",
     "PromoApiMixin",
     "SAVE_TOTAL_EVERY",

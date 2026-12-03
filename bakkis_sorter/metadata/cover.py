@@ -1,7 +1,6 @@
 """Embedded artwork extraction and image downsampling."""
 from __future__ import annotations
 
-import base64
 import io
 import os
 from pathlib import Path
@@ -11,11 +10,6 @@ try:
     from PIL import Image
 except ImportError:  # pragma: no cover
     Image = None
-
-try:
-    from mutagen.flac import Picture
-except ImportError:  # pragma: no cover
-    Picture = None
 
 from .reader import _open
 
@@ -62,40 +56,21 @@ def _pick(pics: list) -> Optional[bytes]:
 
 def _cover_from_audio(audio: object) -> Optional[bytes]:
     try:
-        # FLAC
-        b = _pick(list(getattr(audio, "pictures", None) or []))
-        if b:
-            return b
-        tags = getattr(audio, "tags", None)
-        if not tags:
-            return None
-        # MP4 / M4A
-        if hasattr(tags, "get") and "covr" in tags:
-            b = _pick(list(tags.get("covr") or []))
-            if b:
-                return b
-        # ID3 (mp3, aiff, wav)
-        if hasattr(tags, "getall"):
-            b = _pick(list(tags.getall("APIC")))
-            if b:
-                return b
-        # Ogg Vorbis / Opus: base64 FLAC picture blocks
-        if Picture is not None and hasattr(tags, "get"):
-            blocks = tags.get("metadata_block_picture") or tags.get("METADATA_BLOCK_PICTURE") or []
-            pics = []
-            for raw in blocks:
-                try:
-                    pics.append(Picture(base64.b64decode(raw)))
-                except Exception:  # noqa: BLE001
-                    continue
-            return _pick(pics)
+        images = getattr(audio, "images", None)
+        if images is not None:
+            chosen = getattr(images, "front_cover", None) or getattr(images, "any", None)
+            if chosen is not None:
+                data = getattr(chosen, "data", chosen)
+                if isinstance(data, (bytes, bytearray, memoryview)):
+                    b = bytes(data)
+                    return b if 0 < len(b) <= MAX_COVER_BYTES else None
     except Exception:  # noqa: BLE001
         return None
     return None
 
 
 def read_cover(path: Path) -> Optional[bytes]:
-    audio = _open(path)
+    audio = _open(path, image=True)
     return _cover_from_audio(audio) if audio is not None else None
 
 

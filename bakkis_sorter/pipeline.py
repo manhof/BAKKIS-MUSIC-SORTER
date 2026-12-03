@@ -1,7 +1,7 @@
 """Unified 4-pillar lookahead warmup pipeline for audio tracks.
 
 Warms up the next 50 upcoming tracks in sorting and discovery queues:
-1. Metadata (mutagen ID3/FLAC/MP4 tags)
+1. Metadata (tinytag ID3/FLAC/MP4/WAV/AIFF/OGG/Opus tags)
 2. Album Artwork (downsampled 320px JPEG thumbnails in ByteBoundedLRU)
 3. Waveform Peaks (800-byte raw BLOB in SQLite waveform_peaks)
 4. Audio DSP Analysis (libsonare BPM, Camelot harmonic key, and first drop in SQLite track_analysis)
@@ -144,7 +144,7 @@ class WarmupEngine:
     def _warm_io(self, path: Path, tier1: bool) -> None:
         p_str = str(path)
         try:
-            # Pillar 1 & 2: Metadata and 320px Cover Thumbnail (<2ms Mutagen + Pillow)
+            # Pillar 1 & 2: Metadata and 320px Cover Thumbnail (<2ms tinytag + Pillow)
             self.meta.get(path)
             self.meta.cover(path)
 

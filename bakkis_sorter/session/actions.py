@@ -209,11 +209,14 @@ class SessionActionsMixin:
         try:
             if a.op == "copy":
                 if a.dest.exists():
+                    from ..safe_fs import files_identical_sha256, move_to_trash
+
                     if not a.src.exists():
                         raise OSError("the original is gone, so the copy is kept")
-                    if a.dest.stat().st_size != a.src.stat().st_size:
+                    if not files_identical_sha256(a.dest, a.src):
                         raise OSError(f"{a.dest.name} was changed since it was copied; it is left in place")
-                    a.dest.unlink()
+                    if not move_to_trash(a.dest):
+                        raise OSError(f"could not move {a.dest.name} to Trash")
                 self._forget_copy(a.src)
                 restored = a.src
             else:

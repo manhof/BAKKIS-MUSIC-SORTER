@@ -1,0 +1,144 @@
+THIRD-PARTY LICENSES AND NOTICES — Music Sorter
+================================================================================
+
+This application is distributed under the MIT License (see LICENSE).
+
+Upstream Attribution
+--------------------
+Originally created as BAKKIS MUSIC SORTER.
+Copyright (c) 2026 Andreas Bakketeig (BAKKIS)
+Licensed under the MIT License.
+
+================================================================================
+RUNTIME DEPENDENCIES
+================================================================================
+
+1. tinytag
+----------
+License: MIT License
+Copyright (c) 2014-2025 Tom Wallroth and contributors
+https://github.com/tinytag/tinytag
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+
+2. pywebview
+------------
+License: BSD 3-Clause License
+Copyright (c) 2014-2025 Roman Sirokov and contributors
+https://github.com/r0x0r/pywebview
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software without
+   specific prior written permission.
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.
+
+3. NumPy
+--------
+License: BSD 3-Clause License
+Copyright (c) 2005-2025 NumPy Developers
+https://numpy.org
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the above copyright notice, this list of conditions,
+and the BSD 3-Clause disclaimer are retained.
+
+4. Bottle
+---------
+License: MIT License
+Copyright (c) 2009-2025 Marcel Hellkamp
+https://bottlepy.org
+
+5. proxy_tools
+--------------
+License: MIT License
+Copyright (c) 2014-2024 proxy_tools contributors
+
+6. PyObjC (pyobjc-core, pyobjc-framework-Cocoa, Quartz, Security, WebKit,
+   UniformTypeIdentifiers)
+-------------------------------------------------------------------------
+License: MIT License
+Copyright (c) 2002-2025 Ronald Oussoren and PyObjC contributors
+https://github.com/ronaldoussoren/pyobjc
+
+7. typing_extensions
+--------------------
+License: Python Software Foundation License Version 2 (PSF-2.0)
+Copyright (c) Python Software Foundation
+https://github.com/python/typing_extensions
+
+8. libsonare
+------------
+License: Apache License, Version 2.0 (SPDX: Apache-2.0)
+Copyright 2024 libsonare contributors
+https://github.com/libraz/libsonare
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied.
+
+--- Begin libsonare NOTICE ---
+libsonare
+Copyright 2024 libsonare contributors
+
+This product includes software developed by third parties. Below is the
+attribution for each third-party component whose code reaches a distributed
+binary, and for the project from which algorithms were ported.
+
+* librosa — Copyright (c) 2013-2023, librosa development team (ISC License)
+  https://github.com/librosa/librosa
+
+* KissFFT — Copyright (c) 2003-2010, Mark Borgerding (BSD 3-Clause License)
+  https://github.com/mborgerding/kissfft
+
+* r8brain-free-src — Copyright (c) 2013-2025 Aleksey Vaneev (MIT License)
+  https://github.com/avaneev/r8brain-free-src
+  Includes:
+  - Ooura FFT (fft4g.h): Copyright (C) 1996-2001 Takuya OOURA
+  - PFFFT / PFFFT DOUBLE: Copyright (c) 2013 Julien Pommier, 2020 Hayati Ayguen,
+    2020 Dario Mambro; derived from FFTPACK v4/v5 (BSD-3-Clause, Copyright (c)
+    2004 UCAR / NCAR)
+  - AVX-to-NEON translation layer: Copyright (C) 2020 Huawei Technologies Co.,
+    Ltd. (Apache-2.0)
+
+* dr_libs (dr_wav) — Copyright 2023 David Reid (Unlicense / MIT-0)
+  https://github.com/mackron/dr_libs
+
+* minimp3 — CC0 1.0 Universal (Public Domain Dedication)
+  https://github.com/lieff/minimp3
+
+* Eigen — Copyright (c) Benoit Jacob, Gael Guennebaud and Eigen contributors
+  Licensed under Mozilla Public License 2.0 (MPL-2.0, compiled with
+  EIGEN_MPL2_ONLY). Source: https://gitlab.com/libeigen/eigen
+
+* SADIE II HRTF Database — Copyright 2018, University of York (Apache-2.0)
+  Armstrong, C., Thresh, L., Murphy, D., Kearney, G. (2018), Applied Sciences
+  8(11), 2029. https://www.york.ac.uk/sadie-project/database.html
+
+* Japanese vowel formant data (Yazawa and Kondo, 2019) — CC-BY-4.0
+  Zenodo record 15227304 (https://zenodo.org/records/15227304)
+
+* soundings renderer (GS classic insertion-effect graph) — Copyright (c) 2026
+  libraz (MIT License; measurements CC0)
+--- End libsonare NOTICE ---

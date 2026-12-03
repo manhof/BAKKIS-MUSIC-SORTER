@@ -9,8 +9,8 @@ from urllib.parse import unquote
 
 TITLE_KEYS = ("title", "TITLE", "TIT2", "\xa9nam", "Title")
 ARTIST_KEYS = ("artist", "ARTIST", "TPE1", "\xa9ART", "Artist")
-BPM_KEYS = ("TBPM", "bpm", "BPM", "tmpo")
-KEY_KEYS = ("TKEY", "key", "initialkey", "KEY", "INITIALKEY", "----:com.apple.iTunes:initialkey")
+BPM_KEYS = ("bpm", "TBPM", "BPM", "tmpo")
+KEY_KEYS = ("initial_key", "initialkey", "key", "TKEY", "KEY", "INITIALKEY", "----:com.apple.iTunes:initialkey")
 
 MAX_COVER_BYTES = 5 * 1024 * 1024
 META_CACHE_SIZE = 2000
@@ -64,14 +64,19 @@ def _scalar(val: object) -> Optional[str]:
 
 
 def _tag(audio: object, keys: tuple[str, ...]) -> Optional[str]:
+    other = getattr(audio, "other", None)
     tags = getattr(audio, "tags", None)
     for k in keys:
-        for src in (audio, tags):
+        if hasattr(audio, k) and k in ("title", "artist"):
+            out = _scalar(getattr(audio, k, None))
+            if out:
+                return out
+        for src in (other, audio, tags):
             if src is None or not hasattr(src, "get"):
                 continue
             try:
                 out = _scalar(src.get(k))
-            except Exception:  # noqa: BLE001 - mutagen tag types raise various errors on odd keys
+            except Exception:  # noqa: BLE001 - tag containers may raise on odd keys
                 out = None
             if out:
                 return out

@@ -211,7 +211,15 @@ def create_folder(music_root: Path, hearts: Hearts, journal: Journal, name: Opti
             missing.append(item["name"])
             continue
         target.mkdir(parents=True, exist_ok=True)
-        dest = library.unique_destination(target, src.name)
-        shutil.copy2(str(src), str(dest))
+        dest = library.reserve_destination(target, src.name)
+        try:
+            shutil.copy2(str(src), str(dest))
+        except OSError:
+            if dest.exists() and dest.stat().st_size == 0:
+                try:
+                    dest.unlink()
+                except OSError:
+                    pass
+            raise
         copied.append(str(dest))
     return {"folder": str(target) if copied else None, "copied": len(copied), "missing": missing}

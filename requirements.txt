@@ -1,5 +1,5 @@
-# Core dependencies for BAKKIS MUSIC SORTER v2
-mutagen>=1.47.0
+# Core dependencies for Music Sorter
+tinytag>=2.0.0
 pywebview>=5.0
 libsonare>=1.10.0
 numpy>=2.0.0

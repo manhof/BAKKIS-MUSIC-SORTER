@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Build BAKKIS MUSIC SORTER.app (universal: Apple Silicon + Intel), a DMG for people to download (drag the app
+# Build Music Sorter.app for macOS, a DMG for people to download (drag the app
 # to Applications) and a zip for the app's one-click updater. Both go on the GitHub Release.
 #
-#   ./build_mac_app.sh                 unsigned build (friends open it once via Privacy & Security)
+#   ./build_mac_app.sh                 unsigned build (open once via Privacy & Security)
 #
-#   CODESIGN_IDENTITY="Developer ID Application: Andreas Bakketeig (TEAMID)" \
-#   NOTARY_PROFILE="bakkis-notary" ./build_mac_app.sh
+#   CODESIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
+#   NOTARY_PROFILE="music-sorter-notary" ./build_mac_app.sh
 #                                      signed + notarized build (opens without a warning)
 #
 # NOTARY_PROFILE is a keychain profile made once with:
-#   xcrun notarytool store-credentials bakkis-notary --apple-id you@example.com --team-id TEAMID
+#   xcrun notarytool store-credentials music-sorter-notary --apple-id you@example.com --team-id TEAMID
 # See PACKAGING.md.
 set -euo pipefail
 

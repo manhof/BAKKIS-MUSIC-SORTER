@@ -492,6 +492,8 @@ export const SettingsDrawer = {
   renderAbout(body) {
     const el = window.el;
     const S = window.S;
+    const api = window.api;
+    const toast = window.toast;
     const Drawers = window.Drawers;
     const Welcome = window.Welcome;
 
@@ -499,12 +501,120 @@ export const SettingsDrawer = {
     const box = el("div", "about");
     box.appendChild(el("div", "about-brand", "MUSIC SORTER"));
     box.appendChild(el("div", "muted small", `Music Sorter ${S ? S.version || "" : ""} · Free and open source (MIT)`));
-    if (S && S.update && S.update.newer) {
-      const up = el("button", "link-btn", `Version ${S.update.latest} is available: ${S.update.can_install ? "update now" : "download"}`);
-      up.type = "button";
-      up.addEventListener("click", () => (S.update.can_install ? installUpdate() : openExternal(S.update.url)));
-      box.appendChild(up);
+
+    // 1. Updates (manual check + opt-in note)
+    const updWrap = el("div", "about-card");
+    const updRow = el("div", "set-btns");
+    const checkBtn = el("button", "ghost-btn small-btn", "Check for updates");
+    checkBtn.type = "button";
+    const updStatus = el("div", "muted small about-update-status", "");
+    const renderUpdateLink = (u) => {
+      updStatus.textContent = "";
+      if (u && u.newer) {
+        const up = el("button", "link-btn", `Version ${u.latest} is available: ${u.can_install ? "update now" : "download"}`);
+        up.type = "button";
+        up.addEventListener("click", () => (u.can_install ? installUpdate() : openExternal(u.url)));
+        updStatus.appendChild(up);
+      }
+    };
+    if (S && S.update && S.update.newer) renderUpdateLink(S.update);
+    checkBtn.addEventListener("click", async () => {
+      checkBtn.disabled = true;
+      updStatus.textContent = "Checking GitHub Releases…";
+      try {
+        const r = await api("check_update", { force: true });
+        if (S) S.update = r;
+        if (r && r.newer) {
+          renderUpdateLink(r);
+        } else if (r && r.error) {
+          updStatus.textContent = `Could not check for updates: ${r.error}`;
+        } else {
+          updStatus.textContent = `You're up to date (v${(r && r.current) || (S && S.version) || ""}).`;
+        }
+      } catch (e) {
+        updStatus.textContent = `Update check failed: ${e.message}`;
+        if (toast) toast(e.message, { level: "error" });
+      } finally {
+        checkBtn.disabled = false;
+      }
+    });
+    updRow.appendChild(checkBtn);
+    updWrap.appendChild(updRow);
+    updWrap.appendChild(updStatus);
+    updWrap.appendChild(
+      el("div", "muted small", "Checks GitHub Releases only when you click. You can also opt in to automatic startup checks under Advanced → Startup.")
+    );
+    box.appendChild(updWrap);
+
+    // 2. Privacy & Network Transparency
+    const priv = el("div", "about-card");
+    priv.appendChild(el("div", "about-credits-title", "Privacy & Network Transparency"));
+    priv.appendChild(
+      el("div", "muted small", "Zero telemetry, zero analytics. Your music library and database stay local on your Mac.")
+    );
+    priv.appendChild(
+      el(
+        "div",
+        "muted small",
+        "Optional network features: GitHub Releases update check (manual or opt-in in Settings) and Promo Reviewer connections (Inflyte / Trackstack, only when you explicitly sign in)."
+      )
+    );
+    box.appendChild(priv);
+
+    // 3. What Music Sorter Accesses & Does
+    const access = el("div", "about-card");
+    access.appendChild(el("div", "about-credits-title", "What Music Sorter Accesses & Does"));
+    const accessList = el("ul", "about-list muted small");
+    for (const itemText of [
+      "Selected Music Folder: Read audio tags & waveforms (audio files are never edited); Copy or Move tracks into SORTED_MUSIC/ or SORTED_MUSIC_COPIES/; Create _Playlists/*.m3u8; optional cleanup of empty source folders (only if enabled; junk files go to Trash).",
+      "App Data (~/Library/Application Support/Music Sorter/): Create/Edit encrypted local SQLite DB, settings, session journals, and promo preview caches.",
+      "Downloads Folder: Create downloaded tracks when you explicitly download from Promo Reviewer.",
+    ]) {
+      accessList.appendChild(el("li", null, itemText));
     }
+    access.appendChild(accessList);
+    box.appendChild(access);
+
+    // 4. License & Warranty (MIT) + viewable LICENSE & THIRD_PARTY_LICENSES.txt
+    const lic = el("div", "about-card");
+    lic.appendChild(el("div", "about-credits-title", "License & Warranty (MIT)"));
+    lic.appendChild(
+      el(
+        "div",
+        "muted small",
+        'Provided "AS IS", without warranty of any kind, express or implied, including merchantability, fitness for a particular purpose, and non-infringement.'
+      )
+    );
+    const licDetails = el("details", "about-license-details");
+    licDetails.appendChild(el("summary", "link-btn", "View MIT License"));
+    const licPre = el("pre", "about-license-pre", "Loading…");
+    licDetails.appendChild(licPre);
+
+    const tpDetails = el("details", "about-license-details");
+    tpDetails.appendChild(el("summary", "link-btn", "View Third-Party Licenses"));
+    const tpPre = el("pre", "about-license-pre", "Loading…");
+    tpDetails.appendChild(tpPre);
+
+    let aboutLoaded = false;
+    const ensureDocsLoaded = async () => {
+      if (aboutLoaded) return;
+      aboutLoaded = true;
+      try {
+        const info = await api("about");
+        licPre.textContent = (info && info.license_text) || "MIT License (see LICENSE file in app bundle).";
+        tpPre.textContent = (info && info.third_party_licenses) || "See THIRD_PARTY_LICENSES.txt in app bundle.";
+      } catch (_) {
+        licPre.textContent = "MIT License (see LICENSE file in app bundle).";
+        tpPre.textContent = "See THIRD_PARTY_LICENSES.txt in app bundle.";
+      }
+    };
+    licDetails.addEventListener("toggle", () => { if (licDetails.open) ensureDocsLoaded(); });
+    tpDetails.addEventListener("toggle", () => { if (tpDetails.open) ensureDocsLoaded(); });
+    lic.appendChild(licDetails);
+    lic.appendChild(tpDetails);
+    box.appendChild(lic);
+
+    // 5. Credits & Thanks + Trademarks Disclaimer
     const credits = el("div", "about-credits");
     credits.appendChild(el("div", "about-credits-title", "Credits & Thanks"));
     credits.appendChild(
@@ -523,6 +633,13 @@ export const SettingsDrawer = {
       creditLinks.appendChild(a);
     }
     credits.appendChild(creditLinks);
+    credits.appendChild(
+      el(
+        "div",
+        "muted small about-disclaimer",
+        "Trademarks & Non-Affiliation: Music Sorter is an independent open-source application and is not affiliated with, sponsored by, or endorsed by AlphaTheta/Rekordbox, Serato, Inflyte, Trackstack, Apple Inc., or any other referenced service."
+      )
+    );
     box.appendChild(credits);
 
     const btns = el("div", "set-btns");

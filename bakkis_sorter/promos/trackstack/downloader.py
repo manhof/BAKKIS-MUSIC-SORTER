@@ -55,22 +55,14 @@ def split_display_title(display_title: str, fallback_sender: str = "") -> tuple[
 
 
 def unique_download_dest(folder: Path, filename: str) -> Path:
-    """Return a non-colliding path in ``folder`` so existing files in ``~/Music/Inflyte Music`` are never overwritten."""
+    """Atomically reserve (O_EXCL) a non-colliding path in ``folder`` so existing files are never overwritten."""
+    from ... import library
+
     folder.mkdir(parents=True, exist_ok=True)
     clean_name = os.path.basename(str(filename or "").strip()).replace("/", "-").replace("\\", "-").replace("\x00", "")
     if not clean_name or clean_name.startswith("."):
         clean_name = f"trackstack_{uuid.uuid4().hex[:8]}.wav"
-    candidate = folder / clean_name
-    if not candidate.exists():
-        return candidate
-    stem = candidate.stem
-    suffix = candidate.suffix
-    idx = 2
-    while True:
-        alt = folder / f"{stem} ({idx}){suffix}"
-        if not alt.exists():
-            return alt
-        idx += 1
+    return library.reserve_destination(folder, clean_name)
 
 
 def download_presigned_file(url: str, dest: Path) -> Optional[Path]:
@@ -87,11 +79,17 @@ def download_presigned_file(url: str, dest: Path) -> Optional[Path]:
         if tmp.stat().st_size > 0:
             os.replace(tmp, dest)
             return dest
+        # Empty download: clean up temp file and any empty O_EXCL placeholder
+        if tmp.exists():
+            tmp.unlink()
+        if dest.exists() and dest.stat().st_size == 0:
+            dest.unlink()
     except (urllib.error.URLError, OSError, TimeoutError) as exc:
         logger.error("Download failed for Trackstack URL %s -> %s: %s", url, dest, exc, exc_info=True)
-        if tmp.exists():
+        for p in (tmp, dest):
             try:
-                tmp.unlink()
+                if p.exists() and (p == tmp or p.stat().st_size == 0):
+                    p.unlink()
             except OSError:
                 pass
         raise

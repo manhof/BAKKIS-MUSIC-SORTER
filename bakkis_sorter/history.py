@@ -118,11 +118,14 @@ def restore(
         try:
             restored: Optional[Path] = None
             if e.get("op") == "copy":
+                from .safe_fs import files_identical_sha256, move_to_trash
+
                 if not src.exists():
                     raise OSError("the original is gone, so the copy is kept")
-                if dest.stat().st_size != src.stat().st_size:
+                if not files_identical_sha256(dest, src):
                     raise OSError(f"{dest.name} was changed since it was copied; it is kept")
-                dest.unlink()
+                if not move_to_trash(dest):
+                    raise OSError(f"could not move {dest.name} to Trash")
                 restored = src
                 _forget_copy(e, src)
             else:

@@ -200,6 +200,28 @@ def _write_keychain_key(service: str, key: bytes) -> bool:
         return False
 
 
+def _write_key_file_0600(key_file: Path, b64_key: str) -> None:
+    """Create or overwrite a key file atomically with 0o600 permissions (zero world-readable window)."""
+    key_file.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(key_file), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    fd_owned = True
+    try:
+        os.fchmod(fd, 0o600)
+        f = os.fdopen(fd, "w", encoding="ascii")
+        fd_owned = False
+        with f:
+            f.write(b64_key)
+            f.flush()
+            os.fsync(f.fileno())
+    except Exception:
+        if fd_owned:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        raise
+
+
 def get_or_create_master_key(*, db_dir: Optional[Path] = None) -> bytes:
     """Load the 256-bit master key from macOS Keychain (or create and store one on first run)."""
     global _CACHED_MASTER_KEY
@@ -227,8 +249,7 @@ def get_or_create_master_key(*, db_dir: Optional[Path] = None) -> bytes:
                 pass
         new_key = secrets.token_bytes(32)
         try:
-            key_file.write_text(base64.urlsafe_b64encode(new_key).decode("ascii"), encoding="ascii")
-            os.chmod(key_file, 0o600)
+            _write_key_file_0600(key_file, base64.urlsafe_b64encode(new_key).decode("ascii"))
         except OSError:
             pass
         return new_key
@@ -264,8 +285,7 @@ def get_or_create_master_key(*, db_dir: Optional[Path] = None) -> bytes:
                 except Exception:
                     pass
             try:
-                fallback.write_text(b64_key, encoding="ascii")
-                os.chmod(fallback, 0o600)
+                _write_key_file_0600(fallback, b64_key)
             except OSError:
                 pass
 

@@ -436,9 +436,12 @@ def _junk_if_removable(d: Path) -> Optional[list[Path]]:
 def cleanup_empty_parents(src: Path, music_root: Path) -> tuple[list[Path], Optional[str]]:
     """Remove now-empty ancestor folders of a moved file.
 
-    Returns (deleted dirs deepest-first, error message or None). Stops at the first non-empty dir.
-    Undo recreates them by creating the original file's parent directory.
+    Junk files (e.g. .DS_Store) are moved to macOS Trash before removing the empty
+    directory. Returns (deleted dirs deepest-first, error message or None). Stops at
+    the first non-empty dir. Undo recreates them by creating the original file's parent.
     """
+    from .safe_fs import move_to_trash
+
     deleted: list[Path] = []
     for d in cleanup_chain(src, music_root):
         junk = _junk_if_removable(d)
@@ -446,7 +449,8 @@ def cleanup_empty_parents(src: Path, music_root: Path) -> tuple[list[Path], Opti
             break
         try:
             for j in junk:
-                j.unlink()
+                if not move_to_trash(j):
+                    raise OSError(f"Could not move {j.name} to Trash")
             d.rmdir()
         except OSError as e:
             return deleted, f"Could not remove empty folder {d}: {e}"
@@ -463,10 +467,13 @@ def music_root_of(sorted_path: Path) -> Optional[Path]:
 def prune_sorted_dirs(start: Path, music_root: Optional[Path] = None) -> list[Path]:
     """Remove folders in a sorted tree that are empty (or hold only junk), from ``start`` upward.
 
+    Junk files are moved to macOS Trash before removing the empty directory.
     Used after undo, put back and failed sorts so no empty Keep/2026-10-23/… folders are left behind.
     Stops at the first folder that still has content, never removes the loaded ``music_root`` and never
     touches anything outside the sorted tree that ``start`` lies in.
     """
+    from .safe_fs import move_to_trash
+
     sroot = tree_of(start)
     if sroot is None:
         return []
@@ -480,7 +487,8 @@ def prune_sorted_dirs(start: Path, music_root: Optional[Path] = None) -> list[Pa
                 break
             try:
                 for j in junk:
-                    j.unlink()
+                    if not move_to_trash(j):
+                        raise OSError(f"Could not move {j.name} to Trash")
                 p.rmdir()
             except OSError:
                 break

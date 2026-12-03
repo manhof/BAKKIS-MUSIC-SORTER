@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Callable, Optional
 from urllib.parse import urlsplit
 
 from .. import __version__, keys, listen, playlists, updater, updates, waveform
-from ..config import MODES, norm_mode, reset_settings, save_settings
+from ..config import MODES, bundle_dir, norm_mode, reset_settings, save_settings
 from ..metadata import MetadataCache, PeakStore, file_digest
 from ..server import ApiError
 from ..session import Journal, Session
@@ -39,7 +39,22 @@ OPEN_URL_HOSTS = frozenset({
     "my.trackstack.app",
     "trackstack.app",
 })
-OPEN_URL_MAIL = "bakkis@bakkis.com"
+ISSUES_URL = "https://github.com/manhof/BAKKIS-MUSIC-SORTER/issues"
+
+
+def _read_bundled_doc(filename: str) -> str:
+    """Read a bundled legal/license file from PyInstaller bundle_dir() or repo root."""
+    candidates = [
+        bundle_dir() / filename,
+        Path(__file__).resolve().parent.parent.parent / filename,
+    ]
+    for path in candidates:
+        try:
+            if path.is_file():
+                return path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+    return ""
 
 
 class SettingsApiMixin:
@@ -126,11 +141,9 @@ class SettingsApiMixin:
         return self.peaks.put(p, peaks) if p else False
 
     def api_open_url(self, url: str) -> bool:
-        """Open a link in the user's browser / mail app. Only https: and mailto: links are allowed."""
+        """Open a link in the user's browser. Only https: links on allowlisted hosts are permitted."""
         parts = urlsplit(str(url))
-        ok = (parts.scheme == "https" and (parts.hostname or "") in OPEN_URL_HOSTS) or (
-            parts.scheme == "mailto" and parts.path.lower() == OPEN_URL_MAIL
-        )
+        ok = parts.scheme == "https" and (parts.hostname or "") in OPEN_URL_HOSTS
         if not ok:
             raise ApiError("This link can't be opened from the app")
         self._open_external(str(url))
@@ -221,11 +234,11 @@ class SettingsApiMixin:
         s.flush()  # include sorts that are still being written
         return playlists.export(s.music_root, self.meta.get)
 
-    def api_check_update(self) -> dict:
-        """Ask GitHub Releases once per launch whether a newer version exists (only if enabled)."""
-        if not self.settings.get("check_for_updates", True):
+    def api_check_update(self, force: bool = False) -> dict:
+        """Ask GitHub Releases whether a newer version exists (opt-in at startup, or manual via force=True)."""
+        if not force and not self.settings.get("check_for_updates", False):
             return {"current": __version__, "error": "disabled"}
-        if getattr(self, "_update_result", None) is None:
+        if force or getattr(self, "_update_result", None) is None:
             self._update_result = updates.check()
         r = {k: v for k, v in self._update_result.items() if k != "release"}
         if r.get("newer"):
@@ -267,6 +280,9 @@ class SettingsApiMixin:
             "version": __version__,
             "macos": platform.mac_ver()[0] or platform.platform(),
             "python": platform.python_version(),
+            "issues_url": ISSUES_URL,
+            "license_text": _read_bundled_doc("LICENSE"),
+            "third_party_licenses": _read_bundled_doc("THIRD_PARTY_LICENSES.txt"),
         }
 
     # ------------------------------------------------------------------ settings

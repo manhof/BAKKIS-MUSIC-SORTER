@@ -77,10 +77,12 @@ class PromoApiMixin:
         try:
             from ..config import config_dir
             from ..promos.comments import COMMENTS_FILENAME
+            from ..safe_fs import atomic_write_text
+
             cfg_path = config_dir() / COMMENTS_FILENAME
             lines = [
                 "# ============================================================================",
-                "# BAKKIS x Inflyte Auto-Feedback Comment Pool",
+                "# Music Sorter Promo Auto-Feedback Comment Pool",
                 "# ============================================================================",
                 "",
                 "[5/5]",
@@ -90,7 +92,7 @@ class PromoApiMixin:
                 *c4,
                 "",
             ]
-            cfg_path.write_text("\n".join(lines), encoding="utf-8")
+            atomic_write_text(cfg_path, "\n".join(lines))
         except OSError:
             pass
 

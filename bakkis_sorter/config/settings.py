@@ -29,7 +29,7 @@ def default_settings() -> dict:
         "sort_confirmation_sound": True,
         "swipe_archive_hotkey": "down",
         "create_dated_sorting_sessions": False,  # what new presets start with; each preset has its own "dated"
-        "cleanup_empty_source_folders_after_sort": True,  # move mode only; undo recreates them
+        "cleanup_empty_source_folders_after_sort": False,  # opt-in, move mode only; undo recreates them
         "show_help_guide_on_startup": False,
         "show_queue_panel_on_startup": False,
         "volume": 80,
@@ -41,7 +41,7 @@ def default_settings() -> dict:
         "move_warning_acknowledged": False,
         "guide_seen": False,  # the guide opens once on first launch
         "coach_done": False,  # first-session hint above the tiles
-        "check_for_updates": True,  # one request to GitHub Releases at startup
+        "check_for_updates": False,  # opt-in: one request to GitHub Releases at startup
         "discover_in_topbar": True,  # Discover (listen) mode in the top bar
         "queue_filter": True,  # BPM / key filter in the queue drawer
         "colored_tiles": True,

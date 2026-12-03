@@ -40,7 +40,7 @@ def test_support_note_once_after_250_sorts(app, music, monkeypatch):
     from bakkis_sorter import api as api_mod
     from bakkis_sorter.config import default_settings, load_settings
 
-    assert default_settings()["cleanup_empty_source_folders_after_sort"] is True
+    assert default_settings()["cleanup_empty_source_folders_after_sort"] is False
     assert default_settings()["create_dated_sorting_sessions"] is False
     backend, server = app
     monkeypatch.setattr(api_mod, "SUPPORT_NUDGE_AT", 2)

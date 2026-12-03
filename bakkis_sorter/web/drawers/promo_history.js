@@ -132,9 +132,10 @@ export const PromoHistoryDrawer = {
     const del = el("div", "promo-hist-delivery");
     if (r.source === "trackstack") {
       const dlCount = (r.downloaded && r.downloaded.length) || 0;
-      del.textContent = dlCount > 0 ? `✓ Downloaded ${dlCount} track(s) to ~/Music/Inflyte Music` : "✓ Accepted & moved to Downloaded";
+      const dlDir = (window.S && window.S.settings && window.S.settings.promo_download_dir) || "~/Downloads";
+      del.textContent = dlCount > 0 ? `✓ Downloaded ${dlCount} track(s) to ${dlDir}` : "✓ Accepted & moved to Downloaded";
     } else {
-      del.textContent = r.decision === "dismiss" ? "Inbox promo dismissed" : "⚡ Auto-synced to Inflyte Dropbox";
+      del.textContent = r.decision === "dismiss" ? "Inbox promo dismissed" : "✓ Feedback submitted to Inflyte";
     }
     card.appendChild(del);
 

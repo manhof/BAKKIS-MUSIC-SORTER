@@ -1,4 +1,4 @@
-"""Mutagen audio reader and metadata extraction."""
+"""TinyTag audio reader and metadata extraction (MIT-licensed, read-only)."""
 from __future__ import annotations
 
 import hashlib
@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import Any, Optional
 
 try:
-    from mutagen import File as MutagenFile
-except ImportError:  # pragma: no cover - mutagen is a hard dependency in requirements
-    MutagenFile = None
+    from tinytag import TinyTag
+except ImportError:  # pragma: no cover - tinytag is a hard dependency in requirements
+    TinyTag = None
 
 from .tags import (
     ARTIST_KEYS,
@@ -25,12 +25,13 @@ from .tags import (
     split_artist_title,
 )
 
-def _open(path: Path):
-    if MutagenFile is None:
+
+def _open(path: Path, *, image: bool = True):
+    if TinyTag is None:
         return None
     try:
-        return MutagenFile(str(path))
-    except Exception:  # noqa: BLE001 - corrupt files must never break the app
+        return TinyTag.get(str(path), image=image)
+    except Exception:  # noqa: BLE001 - corrupt or unsupported files must never break the app
         return None
 
 
@@ -56,7 +57,7 @@ def read_meta(path: Path, *, storage: Optional[Any] = None) -> TrackMeta:
     title = artist = bpm = key = None
     if audio is not None:
         try:
-            duration = float(getattr(audio.info, "length", 0.0) or 0.0)
+            duration = float(getattr(audio, "duration", 0.0) or 0.0)
         except Exception:  # noqa: BLE001
             duration = 0.0
         title = clean_text(_tag(audio, TITLE_KEYS))

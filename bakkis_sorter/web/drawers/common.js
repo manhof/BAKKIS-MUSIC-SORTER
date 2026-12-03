@@ -12,13 +12,11 @@ export const START_CHOICES = [
   [150, "2:30"], [180, "3:00"], [240, "4:00"], [300, "5:00"], [360, "6:00"],
 ];
 
-// Credits & attribution for the original BAKKIS MUSIC SORTER creator.
+// Issue tracker & upstream attribution.
+export const ISSUES_URL = "https://github.com/manhof/BAKKIS-MUSIC-SORTER/issues";
 export const ORIGINAL_CREATOR_URL = "https://bakkis.com";
-export const SUPPORT_URL = "https://ko-fi.com/bakkis";
-export const CONTACT_EMAIL = "bakkis@bakkis.com";
 export const FOLLOW_LINKS = [
   ["bakkis.com", "https://bakkis.com"],
-  ["Support BAKKIS on Ko-fi", "https://ko-fi.com/bakkis"],
 ];
 
 export function openExternal(url) {
@@ -27,7 +25,7 @@ export function openExternal(url) {
   callApi("open_url", { url }).catch(() => showToast("Could not open the link", { level: "error" }));
 }
 
-/** mailto: link with app + macOS version and the latest warnings, so a bug report is useful right away. */
+/** Open the GitHub issue tracker with app + macOS version and recent warnings prefilled. */
 export async function reportProblem() {
   const callApi = window.api || (async () => ({}));
   const state = window.S || {};
@@ -59,6 +57,7 @@ export async function reportProblem() {
       }
     }
   }
-  const subject = `Music Sorter ${about.version || ""} – problem`;
-  openExternal(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`);
+  const baseUrl = about.issues_url || ISSUES_URL;
+  const title = `Music Sorter ${about.version || ""} – problem`;
+  openExternal(`${baseUrl}/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(lines.join("\n"))}`);
 }

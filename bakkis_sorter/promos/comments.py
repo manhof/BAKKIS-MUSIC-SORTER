@@ -55,13 +55,15 @@ Nice production, grabbing for the weekend
 
 def default_comments_path() -> Path:
     """Prefer promo_comments.txt in the repo/bundle root if writable, else in config_dir()."""
+    from ..safe_fs import atomic_write_text
+
     repo_file = bundle_dir() / COMMENTS_FILENAME
     if repo_file.is_file():
         return repo_file
     cfg_file = config_dir() / COMMENTS_FILENAME
     if not cfg_file.exists():
         try:
-            cfg_file.write_text(DEFAULT_COMMENTS_TEXT, encoding="utf-8")
+            atomic_write_text(cfg_file, DEFAULT_COMMENTS_TEXT)
         except OSError:
             pass
     return cfg_file
@@ -159,7 +161,8 @@ class CommentPool:
 
     def open_in_editor(self) -> str:
         if not self.path.exists():
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(DEFAULT_COMMENTS_TEXT, encoding="utf-8")
+            from ..safe_fs import atomic_write_text
+
+            atomic_write_text(self.path, DEFAULT_COMMENTS_TEXT)
         subprocess.Popen(["open", "-t", str(self.path)])
         return str(self.path)

@@ -1,4 +1,4 @@
-"""Audio metadata via mutagen: duration, title/artist, BPM, key and embedded cover art."""
+"""Audio metadata via tinytag (MIT): duration, title/artist, BPM, key and embedded cover art."""
 from __future__ import annotations
 
 from .tags import (

@@ -95,10 +95,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   -webkit-app-region: drag;
 }
 .topbar > * { -webkit-app-region: no-drag; }
-/* Logo images are masks so CSS picks the color. */
-.logo { display: inline-block; flex: none; background-color: currentColor; -webkit-mask-position: center; -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; }
-.logo-wordmark { -webkit-mask-image: url(/static/img/logo-wordmark.png); aspect-ratio: 800 / 121; }
-.logo-boxed { -webkit-mask-image: url(/static/img/logo-boxed.png); aspect-ratio: 800 / 198; }
+/* Brand lockup and header controls. */
 .brand-lockup { display: flex; align-items: center; gap: 8px; flex: none; cursor: pointer; border-radius: 6px; padding: 2px 4px; transition: opacity 0.15s ease; }
 .brand-lockup:hover { opacity: 0.85; }
 .brand-mark { width: 18px; height: 18px; fill: var(--accent); flex: none; }
@@ -122,8 +119,14 @@ body.is-empty .btn-home { display: none; }
 .hero-title { font-size: 28px; font-weight: 700; letter-spacing: 0.2em; color: var(--ink); }
 .welcome-brand { margin-bottom: 8px; }
 .about-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 0.14em; color: var(--ink); font-size: 14px; }
-.about-credits { margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line); }
-.about-credits-title { font-size: var(--fs-s); font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+.about-card, .about-credits { margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.about-credits-title { font-size: var(--fs-s); font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+.about-list { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
+.about-update-status:empty { display: none; }
+.about-disclaimer { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
+.about-license-details { margin-top: 2px; }
+.about-license-details summary { cursor: pointer; list-style: none; }
+.about-license-pre { margin: 6px 0 0; padding: 8px; max-height: 200px; overflow: auto; font-size: 11px; line-height: 1.4; white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; color: var(--muted); }
 .hero-logo { height: 56px; color: var(--ink); margin-bottom: 8px; }
 .slogan { color: var(--muted); letter-spacing: 0.02em; }
 .slogan span { color: var(--accent); }
