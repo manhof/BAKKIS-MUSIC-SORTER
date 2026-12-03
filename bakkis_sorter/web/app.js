@@ -32,7 +32,6 @@ import {
   chooseFolder,
   copyFeedback,
   exportPlaylists,
-  FOLLOW_LINKS,
   loadFolder,
   loadInflyte,
   loginInflyte,
@@ -323,14 +322,7 @@ export function renderDoneFollow() {
   const p = $("done-follow");
   if (!p) return;
   p.textContent = "";
-  p.appendChild(el("span", "muted", "Sorted with BAKKIS MUSIC SORTER · Follow BAKKIS on "));
-  FOLLOW_LINKS.slice(0, 3).forEach(([label, url], i) => {
-    if (i) p.appendChild(el("span", "muted", " · "));
-    const b = el("button", "link-btn", label);
-    b.type = "button";
-    b.addEventListener("click", () => window.openExternal && window.openExternal(url));
-    p.appendChild(b);
-  });
+  p.appendChild(el("span", "muted", "Sorted with Music Sorter"));
 }
 
 export function renderDone() {
@@ -410,7 +402,7 @@ export function renderDone() {
     if ($("btn-done-home")) $("btn-done-home").hidden = false;
 
     const folder = sess.root ? sess.root.split("/").filter(Boolean).pop() : "";
-    const tree = sess.in_place ? folder : verb === "copied" ? "BAKKIS_SORTED_COPIES" : "BAKKIS_SORTED";
+    const tree = sess.in_place ? folder : verb === "copied" ? "SORTED_MUSIC_COPIES" : "SORTED_MUSIC";
     let note = total
       ? `Files were ${verb} into ${sess.in_place ? "preset folders inside " + folder : tree + " inside " + folder}.`
       : "";

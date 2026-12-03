@@ -1,6 +1,6 @@
-# BAKKIS MUSIC SORTER — Versioning Policy
+# Music Sorter — Versioning Policy
 
-BAKKIS MUSIC SORTER follows standard Semantic Versioning (`MAJOR.MINOR.PATCH`):
+Music Sorter follows standard Semantic Versioning (`MAJOR.MINOR.PATCH`):
 
 ```
 MAJOR . MINOR . PATCH

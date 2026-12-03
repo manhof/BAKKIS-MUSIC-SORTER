@@ -1,9 +1,9 @@
 # dmgbuild settings for the installer window: the app on the left, Applications on the right.
-#   dmgbuild -s packaging/dmg_settings.py -D app="dist/BAKKIS MUSIC SORTER.app" "BAKKIS MUSIC SORTER" out.dmg
+#   dmgbuild -s packaging/dmg_settings.py -D app="dist/Music Sorter.app" "Music Sorter" out.dmg
 # Icon positions match tools/make_dmg_background.py.
 import os.path
 
-application = defines.get("app", "dist/BAKKIS MUSIC SORTER.app")  # noqa: F821 - provided by dmgbuild
+application = defines.get("app", "dist/Music Sorter.app")  # noqa: F821 - provided by dmgbuild
 appname = os.path.basename(application)
 here = os.path.dirname(os.path.abspath(globals().get("__file__", "packaging/dmg_settings.py")))
 root = os.path.dirname(here) if os.path.basename(here) == "packaging" else os.getcwd()

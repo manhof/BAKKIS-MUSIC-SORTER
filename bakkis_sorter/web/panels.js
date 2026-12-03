@@ -61,9 +61,6 @@ export function setupPanels() {
   const welcomeGo = document.getElementById("welcome-go");
   if (welcomeGo) welcomeGo.addEventListener("click", () => Welcome.close());
 
-  const welcomeSupport = document.getElementById("welcome-support");
-  if (welcomeSupport) welcomeSupport.addEventListener("click", () => openExternal(SUPPORT_URL));
-
   const guide = document.getElementById("guide");
   if (guide) {
     guide.addEventListener("click", (e) => {

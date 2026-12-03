@@ -1,4 +1,4 @@
-"""BAKKIS MUSIC SORTER v2 — pywebview frontend, Python backend."""
+"""Music Sorter — pywebview frontend, Python backend."""
 
-APP_NAME = "BAKKIS MUSIC SORTER"
-__version__ = "3.0.4"
+APP_NAME = "Music Sorter"
+__version__ = "3.1.0"

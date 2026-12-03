@@ -15,7 +15,7 @@ def test_genre_then_quick_sort_inside_the_genre_folder(app, music, monkeypatch):
         cur = api(server, "state")[1]["result"]["session"]["current"]
         api(server, "sort", track_id=cur["id"], mode="grid", slot=6)  # Techno
     backend.session.flush()
-    techno = music.resolve() / "BAKKIS_SORTED_COPIES" / "Genre Sort" / "Techno"
+    techno = music.resolve() / "SORTED_MUSIC_COPIES" / "Genre Sort" / "Techno"
     assert sorted(p.name for p in techno.iterdir()) == ["a.mp3", "b.mp3", "c.mp3"]
 
     # Second pass: the copies are ours, so they are moved, into the genre folder itself
@@ -66,7 +66,7 @@ def test_close_right_after_a_sort_does_not_hang(app, music):
     t.start()
     t.join(5)
     assert not t.is_alive()  # the session's worker shares the backend lock; close must not hold it
-    assert (music.resolve() / "BAKKIS_SORTED" / "Quick Sort" / "Keep" / "a.mp3").exists()
+    assert (music.resolve() / "SORTED_MUSIC" / "Quick Sort" / "Keep" / "a.mp3").exists()
 
 
 def test_reset_settings_over_api(app):

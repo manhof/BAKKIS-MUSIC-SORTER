@@ -21,9 +21,18 @@ from .config import safe_segment
 
 SUPPORTED_FORMATS = frozenset({".mp3", ".wav", ".aiff", ".aif", ".flac", ".m4a", ".aac", ".alac", ".ogg"})
 
-BAKKIS_SORTED_NAME = "BAKKIS_SORTED"
-COPIES_NAME = "BAKKIS_SORTED_COPIES"
-SORTED_TREE_NAMES = frozenset({BAKKIS_SORTED_NAME.lower(), COPIES_NAME.lower()})
+SORTED_NAME = "SORTED_MUSIC"
+COPIES_NAME = "SORTED_MUSIC_COPIES"
+LEGACY_SORTED_NAME = "BAKKIS_SORTED"
+LEGACY_COPIES_NAME = "BAKKIS_SORTED_COPIES"
+BAKKIS_SORTED_NAME = SORTED_NAME  # backwards-compatibility alias
+COPIES_TREE_NAMES = frozenset({COPIES_NAME.lower(), LEGACY_COPIES_NAME.lower()})
+SORTED_TREE_NAMES = frozenset({
+    SORTED_NAME.lower(),
+    COPIES_NAME.lower(),
+    LEGACY_SORTED_NAME.lower(),
+    LEGACY_COPIES_NAME.lower(),
+})
 SKIPPED_NAME = "Skipped"
 # v1 used flat output roots before BAKKIS_SORTED; never scan into them.
 LEGACY_SKIP_DIR_NAMES = frozenset({"keep", "archive", "favorites", "skipped", "genres"})
@@ -281,18 +290,23 @@ def effective_operation(music_root: Path, op: str) -> str:
 
 
 def sorted_root(music_root: Path) -> Path:
-    """``<owner>/BAKKIS_SORTED``: where moved tracks go."""
-    return owner_root(music_root) / BAKKIS_SORTED_NAME
+    """``<owner>/SORTED_MUSIC``: where moved tracks go."""
+    return owner_root(music_root) / SORTED_NAME
 
 
 def copies_root(music_root: Path) -> Path:
-    """``<owner>/BAKKIS_SORTED_COPIES``: where copies go (and Discover's hearted folders)."""
+    """``<owner>/SORTED_MUSIC_COPIES``: where copies go (and Discover's hearted folders)."""
     return owner_root(music_root) / COPIES_NAME
 
 
 def tree_roots(music_root: Path) -> list[Path]:
-    """Both sorted trees of the owning music folder (they may not exist)."""
-    return [sorted_root(music_root), copies_root(music_root)]
+    """Both sorted trees of the owning music folder, plus any existing legacy ``BAKKIS_SORTED*`` trees."""
+    owner = owner_root(music_root)
+    roots = [owner / SORTED_NAME, owner / COPIES_NAME]
+    for legacy in (owner / LEGACY_SORTED_NAME, owner / LEGACY_COPIES_NAME):
+        if legacy.is_dir():
+            roots.append(legacy)
+    return roots
 
 
 def output_base(music_root: Path, op: str = "move") -> Path:
@@ -386,7 +400,7 @@ def _is_within(child: Path, ancestor: Path) -> bool:
 def cleanup_chain(src: Path, music_root: Path) -> list[Path]:
     """Ancestors of ``src`` below ``music_root`` (deepest first), excluding the root and the sorted trees."""
     root = Path(music_root).resolve()
-    trees = [root / BAKKIS_SORTED_NAME, root / COPIES_NAME]
+    trees = [root / SORTED_NAME, root / COPIES_NAME, root / LEGACY_SORTED_NAME, root / LEGACY_COPIES_NAME]
     out: list[Path] = []
     p = Path(src).parent.resolve()
     while p != root and _is_within(p, root):

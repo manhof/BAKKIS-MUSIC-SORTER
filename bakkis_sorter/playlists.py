@@ -43,7 +43,7 @@ def destination_folders(music_root: Path) -> list[tuple[str, Path, Path]]:
     """(playlist name, folder, tree) for every folder with tracks in BAKKIS_SORTED and BAKKIS_SORTED_COPIES."""
     out: list[tuple[str, Path, Path]] = []
     for tree in library.tree_roots(music_root):
-        suffix = " (copies)" if tree.name == library.COPIES_NAME else ""
+        suffix = " (copies)" if tree.name.lower() in library.COPIES_TREE_NAMES else ""
         for folder in tree_folders(tree):
             out.append((" - ".join(folder.relative_to(tree).parts) + suffix, folder, tree))
     return out

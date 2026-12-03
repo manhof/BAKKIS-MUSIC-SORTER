@@ -10,7 +10,11 @@ from typing import Optional
 
 from . import __version__
 
-RELEASES_URL = os.environ.get("BAKKIS_UPDATE_API") or "https://api.github.com/repos/andreasbakketeig-hub/BAKKIS-MUSIC-SORTER/releases/latest"
+RELEASES_URL = (
+    os.environ.get("MUSIC_SORTER_UPDATE_API")
+    or os.environ.get("BAKKIS_UPDATE_API")
+    or "https://api.github.com/repos/manhof/BAKKIS-MUSIC-SORTER/releases/latest"
+)
 TIMEOUT = 4.0
 
 
@@ -27,7 +31,7 @@ def parse_version(text: str) -> tuple:
 def check(current: str = __version__, url: str = RELEASES_URL, opener=urllib.request.urlopen) -> dict:
     """{"current", "latest", "newer", "url", "release"} or {"current", "error"}. ``release`` keeps the assets
     (name, download URL, SHA-256 digest) for the installer."""
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "BAKKIS-MUSIC-SORTER"})
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "Music-Sorter"})
     try:
         with opener(req, timeout=TIMEOUT) as res:
             data = json.loads(res.read().decode("utf-8"))

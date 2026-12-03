@@ -44,7 +44,7 @@ def contents(root: Path, skip_sorted: bool = False) -> list:
     """Sorted list of the content hashes of all audio files (where they are doesn't matter)."""
     out = []
     for p in root.rglob("*"):
-        if p.is_file() and not is_junk(p.name) and library.is_audio_path(p) and not (skip_sorted and {"BAKKIS_SORTED", "BAKKIS_SORTED_COPIES"} & set(p.parts)):
+        if p.is_file() and not is_junk(p.name) and library.is_audio_path(p) and not (skip_sorted and {"SORTED_MUSIC", "SORTED_MUSIC_COPIES"} & set(p.parts)):
             out.append(hashlib.sha1(p.read_bytes()).hexdigest())
     return sorted(out)
 
@@ -96,8 +96,8 @@ def test_sorting_creates_only_the_folders_it_needs(setup):
     s = session()
     s.sort(s.current.id, "swipe", 0)
     s.flush()
-    sorted_dirs = sorted(str(p.relative_to(root)) for p in (root / "BAKKIS_SORTED").rglob("*") if p.is_dir())
-    assert sorted_dirs == ["BAKKIS_SORTED/Quick Sort", "BAKKIS_SORTED/Quick Sort/2026-10-23", "BAKKIS_SORTED/Quick Sort/2026-10-23/Keep"]
+    sorted_dirs = sorted(str(p.relative_to(root)) for p in (root / "SORTED_MUSIC").rglob("*") if p.is_dir())
+    assert sorted_dirs == ["SORTED_MUSIC/Quick Sort", "SORTED_MUSIC/Quick Sort/2026-10-23", "SORTED_MUSIC/Quick Sort/2026-10-23/Keep"]
     s.close()
 
 
@@ -134,8 +134,8 @@ def test_copy_session_then_undo_all_restores_the_exact_tree(setup):
     while s.current:
         s.sort(s.current.id, "swipe", random.randrange(3))
     s.flush()
-    assert not (root / "BAKKIS_SORTED").exists()
-    assert contents(root, skip_sorted=True) == contents(root / "BAKKIS_SORTED_COPIES") == sorted(
+    assert not (root / "SORTED_MUSIC").exists()
+    assert contents(root, skip_sorted=True) == contents(root / "SORTED_MUSIC_COPIES") == sorted(
         h for k, h in before.items() if h != "dir" and library.is_audio_path(Path(k))  # junk is not in snapshots
     )
     s.undo_all()
@@ -215,7 +215,7 @@ def test_read_only_source_folder_fails_cleanly(setup):
         s.sort(s.current.id, "swipe", 0)
         s.flush()
         assert track.read_bytes() == b"locked track"
-        assert not list((root / "BAKKIS_SORTED").rglob("a.mp3")) if (root / "BAKKIS_SORTED").exists() else True
+        assert not list((root / "SORTED_MUSIC").rglob("a.mp3")) if (root / "SORTED_MUSIC").exists() else True
         assert s.current is not None and s.current.path == track  # back in the queue
         assert any(n["level"] == "error" for n in s.notices_since(0))
         s.close()
@@ -252,7 +252,7 @@ def test_exfat_volume_like_a_usb_stick(tmp_path):
         s.flush()
         s.close()
         assert contents(root, skip_sorted=True) == before_audio
-        leftovers = [p for p in (root / "BAKKIS_SORTED").rglob("*") if p.is_file() and not p.name.startswith("._")] if (root / "BAKKIS_SORTED").exists() else []
+        leftovers = [p for p in (root / "SORTED_MUSIC").rglob("*") if p.is_file() and not p.name.startswith("._")] if (root / "SORTED_MUSIC").exists() else []
         assert leftovers == []
     finally:
         subprocess.run(["hdiutil", "detach", str(mount), "-force", "-quiet"], check=False)

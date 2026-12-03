@@ -99,8 +99,10 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .logo { display: inline-block; flex: none; background-color: currentColor; -webkit-mask-position: center; -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; }
 .logo-wordmark { -webkit-mask-image: url(/static/img/logo-wordmark.png); aspect-ratio: 800 / 121; }
 .logo-boxed { -webkit-mask-image: url(/static/img/logo-boxed.png); aspect-ratio: 800 / 198; }
-.brand-lockup { display: flex; align-items: center; gap: 10px; flex: none; cursor: pointer; border-radius: 6px; padding: 2px 4px; transition: opacity 0.15s ease; }
+.brand-lockup { display: flex; align-items: center; gap: 8px; flex: none; cursor: pointer; border-radius: 6px; padding: 2px 4px; transition: opacity 0.15s ease; }
 .brand-lockup:hover { opacity: 0.85; }
+.brand-mark { width: 18px; height: 18px; fill: var(--accent); flex: none; }
+.brand-name { font-size: var(--fs-s); font-weight: 700; letter-spacing: 0.18em; color: var(--ink); line-height: 14px; white-space: nowrap; }
 .btn-home { color: var(--muted); }
 .btn-home:hover { color: var(--accent); }
 body.is-empty .btn-home { display: none; }
@@ -115,6 +117,13 @@ body.is-empty .btn-home { display: none; }
   line-height: 14px;
   white-space: nowrap;
 }
+.hero-brand { display: inline-flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px; }
+.hero-mark { width: 36px; height: 36px; fill: var(--accent); flex: none; }
+.hero-title { font-size: 28px; font-weight: 700; letter-spacing: 0.2em; color: var(--ink); }
+.welcome-brand { margin-bottom: 8px; }
+.about-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 0.14em; color: var(--ink); font-size: 14px; }
+.about-credits { margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line); }
+.about-credits-title { font-size: var(--fs-s); font-weight: 600; color: var(--ink); margin-bottom: 4px; }
 .hero-logo { height: 56px; color: var(--ink); margin-bottom: 8px; }
 .slogan { color: var(--muted); letter-spacing: 0.02em; }
 .slogan span { color: var(--accent); }

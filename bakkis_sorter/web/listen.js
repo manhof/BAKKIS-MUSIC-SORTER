@@ -331,7 +331,7 @@ const HeartsDrawer = {
   async exportPlaylist() {
     try {
       const r = await api("hearts_export_playlist");
-      toast(`Playlist with ${r.tracks} tracks saved to BAKKIS_SORTED/_Playlists`, {
+      toast(`Playlist with ${r.tracks} tracks saved to SORTED_MUSIC/_Playlists`, {
         ms: 8000, action: { label: "Show", fn: () => api("reveal", { target: "playlists" }).catch(() => {}) },
       });
     } catch (e) { toast(e.message, { level: "error" }); }

@@ -61,7 +61,7 @@ class DiagnosticsApiMixin:
         reclaim_kb = stats["reclaimable_bytes"] / 1024
 
         lines = [
-            "# BAKKIS MUSIC SORTER — Diagnostic Report",
+            "# Music Sorter — Diagnostic Report",
             f"Generated: {platform.node()} ({platform.system()})",
             f"App Version: {__version__}",
             f"macOS: {platform.mac_ver()[0]} ({platform.machine()})",

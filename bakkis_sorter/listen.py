@@ -27,7 +27,7 @@ DISCOVER_DIR = "Discover"
 
 
 def _tree_key(tree: Path) -> str:
-    return "copies" if tree.name == library.COPIES_NAME else "sorted"
+    return "copies" if tree.name.lower() in library.COPIES_TREE_NAMES else "sorted"
 
 
 def sorted_sources(music_root: Path) -> list[dict]:
@@ -47,13 +47,22 @@ def resolve_source(music_root: Path, key: str) -> Optional[Path]:
     kind, sep, rel = key.partition(":")
     if not sep or kind not in ("sorted", "copies"):
         return None
-    root = library.sorted_root(music_root) if kind == "sorted" else library.copies_root(music_root)
-    folder = (root / rel).resolve()
-    try:
-        folder.relative_to(root)
-    except ValueError:
-        return None
-    return folder if folder.is_dir() else None
+    owner = library.owner_root(music_root)
+    roots = (
+        (library.sorted_root(music_root), owner / library.LEGACY_SORTED_NAME)
+        if kind == "sorted"
+        else (library.copies_root(music_root), owner / library.LEGACY_COPIES_NAME)
+    )
+    for root in roots:
+        resolved_root = root.resolve()
+        folder = (resolved_root / rel).resolve()
+        try:
+            folder.relative_to(resolved_root)
+        except ValueError:
+            continue
+        if folder.is_dir():
+            return folder
+    return None
 
 
 class ListenSession:

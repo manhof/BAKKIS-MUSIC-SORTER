@@ -325,4 +325,81 @@ def test_promo_review_history(tmp_path: Path) -> None:
     store.close()
 
 
+def test_legacy_app_dir_and_db_migration(tmp_path: Path):
+    """Verify automatic migration from legacy BAKKIS MUSIC SORTER/bakkis.db -> Music Sorter/music_sorter.db."""
+    from bakkis_sorter.config.paths import _migrate_from_legacy_app_dir
+
+    legacy_dir = tmp_path / "BAKKIS MUSIC SORTER"
+    new_dir = tmp_path / "Music Sorter"
+    legacy_dir.mkdir(parents=True)
+
+    master_key = b"M" * 32
+    legacy_store = EncryptedStorage(db_path=legacy_dir / "bakkis.db", master_key=master_key)
+    legacy_store.put_kv("inflyte_connected", True)
+    legacy_store.record_review("trackstack", "sub-migrated-1", "rate_5", {"rating": 5, "title": "Migrated Track"})
+    legacy_store.close()
+    (legacy_dir / "settings.json").write_text('{"file_operation": "copy"}', encoding="utf-8")
+
+    copied = _migrate_from_legacy_app_dir(new_dir, legacy_dir=legacy_dir)
+    assert "music_sorter.db" in copied
+    assert "settings.json" in copied
+    assert (new_dir / "music_sorter.db").is_file()
+    assert (legacy_dir / "bakkis.db").is_file()  # non-destructive copy
+
+    migrated = EncryptedStorage(db_path=new_dir / "music_sorter.db", master_key=master_key)
+    assert migrated.get_kv("inflyte_connected") is True
+    assert migrated.is_reviewed("trackstack", "sub-migrated-1") is True
+    migrated.close()
+
+    # Marker prevents re-running migration or overwriting user edits
+    (new_dir / "settings.json").write_text('{"file_operation": "move"}', encoding="utf-8")
+    assert _migrate_from_legacy_app_dir(new_dir, legacy_dir=legacy_dir) == []
+    assert '"move"' in (new_dir / "settings.json").read_text(encoding="utf-8")
+
+
+def test_inplace_db_migration_and_keychain_fallback(tmp_path: Path, monkeypatch):
+    """Verify EncryptedStorage migrates bakkis.db -> music_sorter.db in-place and Keychain copies legacy key."""
+    import base64
+    import subprocess
+    from bakkis_sorter.storage import crypto
+
+    # 1. In-place bakkis.db -> music_sorter.db migration inside the same dir
+    master_key = b"K" * 32
+    old_store = EncryptedStorage(db_path=tmp_path / "bakkis.db", master_key=master_key)
+    old_store.put_kv("token_state", {"ok": True})
+    old_store.close()
+
+    new_store = EncryptedStorage(db_path=tmp_path / "music_sorter.db", master_key=master_key)
+    assert new_store.get_kv("token_state") == {"ok": True}
+    new_store.close()
+
+    # 2. Keychain fallback: missing new service -> reads legacy service -> writes to new service
+    monkeypatch.delenv("MUSIC_SORTER_MASTER_KEY", raising=False)
+    monkeypatch.delenv("BAKKIS_MASTER_KEY", raising=False)
+    monkeypatch.delenv("MUSIC_SORTER_CONFIG_DIR", raising=False)
+    monkeypatch.delenv("BAKKIS_CONFIG_DIR", raising=False)
+    monkeypatch.setattr(crypto, "_CACHED_MASTER_KEY", None)
+
+    legacy_secret = b"L" * 32
+    b64_legacy = base64.urlsafe_b64encode(legacy_secret).decode("ascii")
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        if cmd[1] == "find-generic-password" and crypto.KEYCHAIN_SERVICE in cmd:
+            return subprocess.CompletedProcess(cmd, 44, stdout="", stderr="not found")
+        if cmd[1] == "find-generic-password" and crypto.LEGACY_KEYCHAIN_SERVICE in cmd:
+            return subprocess.CompletedProcess(cmd, 0, stdout=b64_legacy + "\n", stderr="")
+        if cmd[1] == "add-generic-password" and crypto.KEYCHAIN_SERVICE in cmd:
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="unexpected")
+
+    monkeypatch.setattr(crypto.subprocess, "run", fake_run)
+    loaded = crypto.get_or_create_master_key()
+    assert loaded == legacy_secret
+    assert any(c[1] == "add-generic-password" and crypto.KEYCHAIN_SERVICE in c for c in calls)
+    monkeypatch.setattr(crypto, "_CACHED_MASTER_KEY", None)
+
+
+
 

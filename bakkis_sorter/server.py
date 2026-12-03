@@ -322,7 +322,7 @@ def main(argv: Optional[list] = None) -> int:
     from .api import AppBackend
     from .config import migrate_from_v1
 
-    ap = argparse.ArgumentParser(description="Run the BAKKIS MUSIC SORTER backend without the app window.")
+    ap = argparse.ArgumentParser(description="Run the Music Sorter backend without the app window.")
     ap.add_argument("--dev", metavar="FOLDER", help="music folder to load (use a TEST folder)")
     ap.add_argument("--port", type=int, default=8765)
     args = ap.parse_args(argv)
@@ -332,7 +332,7 @@ def main(argv: Optional[list] = None) -> int:
     server = AppServer(backend, port=args.port).start()
     if args.dev:
         backend.dispatch("load_folder", {"path": args.dev})
-    print(f"BAKKIS MUSIC SORTER dev server: {server.url}", flush=True)
+    print(f"Music Sorter dev server: {server.url}", flush=True)
     try:
         while True:
             time.sleep(3600)

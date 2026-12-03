@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BAKKIS MUSIC SORTER</title>
+<title>Music Sorter</title>
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body class="is-empty">
 <header class="topbar">
-  <div class="brand-lockup" id="brand-home" title="Return to Welcome Hub (Home)" role="button" tabindex="0" aria-label="BAKKIS Home">
-    <span class="logo logo-wordmark brand" role="img" aria-hidden="true"></span>
-    <span class="brand-sub">MUSIC SORTER</span>
+  <div class="brand-lockup" id="brand-home" title="Return to Welcome Hub (Home)" role="button" tabindex="0" aria-label="Music Sorter Home">
+    <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="3" height="10" rx="1.5"/><rect x="8.5" y="4" width="3" height="16" rx="1.5"/><rect x="14" y="7" width="3" height="13" rx="1.5"/><rect x="19.5" y="12" width="3" height="8" rx="1.5"/></svg>
+    <span class="brand-name">MUSIC SORTER</span>
   </div>
   <button type="button" class="icon-btn btn-home" id="btn-home" title="Return to Welcome Hub (Home)" aria-label="Return to Welcome Hub">
     <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
@@ -70,7 +70,10 @@
   <!-- Onboarding / empty state -->
   <section class="screen screen-empty" id="screen-empty">
     <div class="empty-inner">
-      <span class="logo logo-boxed hero-logo" role="img" aria-label="BAKKIS"></span>
+      <div class="hero-brand" aria-label="Music Sorter">
+        <svg class="hero-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="3" height="10" rx="1.5"/><rect x="8.5" y="4" width="3" height="16" rx="1.5"/><rect x="14" y="7" width="3" height="13" rx="1.5"/><rect x="19.5" y="12" width="3" height="8" rx="1.5"/></svg>
+        <span class="hero-title">MUSIC SORTER</span>
+      </div>
       <p class="slogan">Fast.&nbsp; · &nbsp;Instinctive.&nbsp; · &nbsp;Sorting.&nbsp; · &nbsp;<span>Promo Mgmt.</span></p>
       <h1>Clear the backlog. Keep the bangers.</h1>
 
@@ -109,7 +112,7 @@
           <button type="button" class="ghost-btn" id="btn-load-default" hidden></button>
           <div class="welcome-drop-info">
             <p class="muted">or drop a folder anywhere in this window</p>
-            <p class="muted small">Sorted tracks go to <code>BAKKIS_SORTED</code> inside the folder you choose (copies to <code>BAKKIS_SORTED_COPIES</code>).</p>
+            <p class="muted small">Sorted tracks go to <code>SORTED_MUSIC</code> inside the folder you choose (copies to <code>SORTED_MUSIC_COPIES</code>).</p>
           </div>
           <button type="button" class="text-link-btn welcome-comments-link" id="btn-sorter-settings">
             ⚙️ Sorter presets &amp; options
@@ -298,7 +301,7 @@
 <aside class="drawer" id="drawer-hearts" hidden aria-label="Hearted">
   <div class="drawer-head"><h2>Hearted <span class="muted" id="hearts-count"></span></h2><button type="button" class="icon-btn" data-close-drawer aria-label="Close">✕</button></div>
   <div class="drawer-section">
-    <p class="muted small">Tracks you hearted in Discover. Copy them into a folder in BAKKIS_SORTED_COPIES/Discover; the originals stay where they are.</p>
+    <p class="muted small">Tracks you hearted in Discover. Copy them into a folder in SORTED_MUSIC_COPIES/Discover; the originals stay where they are.</p>
     <label class="set-label" for="hearts-name">Folder name</label>
     <input class="set-input" id="hearts-name" maxlength="80" autocomplete="off">
     <div class="set-btns hearts-actions">
@@ -350,14 +353,16 @@
 <div class="guide-backdrop" id="welcome" hidden>
   <div class="guide welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
     <div class="welcome-body">
-      <span class="logo logo-boxed welcome-logo" role="img" aria-label="BAKKIS"></span>
-      <h2 id="welcome-title">Hi, I'm BAKKIS.</h2>
-      <p>I built this app to eliminate music clutter and promo fatigue with two focused workflows:</p>
+      <div class="hero-brand welcome-brand" aria-hidden="true">
+        <svg class="hero-mark" viewBox="0 0 24 24"><rect x="3" y="10" width="3" height="10" rx="1.5"/><rect x="8.5" y="4" width="3" height="16" rx="1.5"/><rect x="14" y="7" width="3" height="13" rx="1.5"/><rect x="19.5" y="12" width="3" height="8" rx="1.5"/></svg>
+      </div>
+      <h2 id="welcome-title">Welcome to Music Sorter</h2>
+      <p>Built to eliminate music clutter and promo fatigue with two focused workflows:</p>
       <p><strong>1. Sort Local Music:</strong> Listen from the drop, swipe or tap to file into clean folders, and clean up empty directories with full lossless undo.</p>
       <p><strong>2. Review Music Promos:</strong> Clear Inflyte and Trackstack mailouts in one unified queue with 1-key ratings, rotating comments, and offline flight mode.</p>
       <p class="muted small">Press H or ? any time for the full shortcut guide.</p>
       <div class="row-btns"><button type="button" class="primary-btn" id="welcome-go">Get Started</button></div>
-      <p class="muted small welcome-foot">Free and open source. <button type="button" class="link-btn" id="welcome-support">Buy me a coffee ☕</button></p>
+      <p class="muted small welcome-foot">Free and open source (MIT). See Settings → About for credits.</p>
     </div>
   </div>
 </div>

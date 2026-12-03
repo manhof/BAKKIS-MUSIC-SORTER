@@ -108,3 +108,12 @@ def test_window_layout_persistence(tmp_path, monkeypatch):
     finally:
         backend.close()
         store.close()
+
+
+def test_validate_window_position_rejects_offscreen():
+    from bakkis_sorter.app import _validate_window_position
+
+    # Corrupted / disconnected-monitor coordinates must fall back to centered (None, None)
+    assert _validate_window_position(16757, -765, 1440, 900) == (None, None)
+    assert _validate_window_position(None, None, 1440, 900) == (None, None)
+

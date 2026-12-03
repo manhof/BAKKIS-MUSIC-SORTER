@@ -38,7 +38,7 @@ class FakeResponse(io.BytesIO):
         self.close()
 
 
-def release_for(data, name="BAKKIS-MUSIC-SORTER-9.9.9.zip", digest=None):
+def release_for(data, name="Music-Sorter-9.9.9.zip", digest=None):
     return {"assets": [{"name": name, "browser_download_url": "https://example.invalid/" + name, "size": len(data),
                         "digest": "sha256:" + (digest or hashlib.sha256(data).hexdigest())}]}
 
@@ -52,12 +52,12 @@ def unzip(z, d):
 def installed(tmp_path):
     apps = tmp_path / "Applications"
     apps.mkdir()
-    return make_app(apps / "BAKKIS MUSIC SORTER.app", "2.0.5")
+    return make_app(apps / "Music Sorter.app", "2.0.5")
 
 
 @pytest.fixture
 def new_zip(tmp_path):
-    return zip_app(make_app(tmp_path / "build" / "BAKKIS MUSIC SORTER.app", "9.9.9"))
+    return zip_app(make_app(tmp_path / "build" / "Music Sorter.app", "9.9.9"))
 
 
 def wait_for(inst, statuses=("ready", "error")):
@@ -70,7 +70,7 @@ def wait_for(inst, statuses=("ready", "error")):
 
 def test_pick_asset_and_problems(tmp_path, installed):
     assert updater.pick_asset({"assets": [{"name": "notes.txt", "digest": "sha256:x", "browser_download_url": "u"}]}) is None
-    assert updater.pick_asset({"assets": [{"name": "BAKKIS-MUSIC-SORTER-2.1.0.zip", "browser_download_url": "u"}]}) is None  # no digest
+    assert updater.pick_asset({"assets": [{"name": "Music-Sorter-2.1.0.zip", "browser_download_url": "u"}]}) is None  # no digest
     assert updater.pick_asset(release_for(b"x"))["sha256"] == hashlib.sha256(b"x").hexdigest()
     assert "source" in updater.install_problem(None)
     assert "Applications" in updater.install_problem(tmp_path / "AppTranslocation" / "X" / "B.app".replace("AppTranslocation", "/AppTranslocation/"))
@@ -93,7 +93,7 @@ def test_download_verify_unpack_and_swap(installed, new_zip):
         time.sleep(0.05)
     assert updater.bundle_version(installed) == (updater.BUNDLE_ID, "9.9.9")
     time.sleep(0.2)
-    assert [p.name for p in installed.parent.iterdir()] == ["BAKKIS MUSIC SORTER.app"]  # no backup or staging left
+    assert [p.name for p in installed.parent.iterdir()] == ["Music Sorter.app"]  # no backup or staging left
 
 
 def test_bad_checksum_changes_nothing(installed, new_zip):
@@ -102,7 +102,7 @@ def test_bad_checksum_changes_nothing(installed, new_zip):
     st = wait_for(inst)
     assert st["status"] == "error" and "checksum" in st["error"]
     assert updater.bundle_version(installed)[1] == "2.0.5"
-    assert [p.name for p in installed.parent.iterdir()] == ["BAKKIS MUSIC SORTER.app"]
+    assert [p.name for p in installed.parent.iterdir()] == ["Music Sorter.app"]
     with pytest.raises(updater.UpdateError):
         inst.restart(open_cmd="true")
 
@@ -125,9 +125,9 @@ def test_running_from_source_cannot_install():
 def test_where_the_app_runs_from(tmp_path):
     from pathlib import Path
 
-    assert updater.runs_from_outside_applications(Path("/private/var/folders/x/AppTranslocation/abc/d/BAKKIS MUSIC SORTER.app"))
-    assert updater.runs_from_outside_applications(Path("/Volumes/BAKKIS MUSIC SORTER/BAKKIS MUSIC SORTER.app"))
-    assert not updater.runs_from_outside_applications(Path("/Applications/BAKKIS MUSIC SORTER.app"))
+    assert updater.runs_from_outside_applications(Path("/private/var/folders/x/AppTranslocation/abc/d/Music Sorter.app"))
+    assert updater.runs_from_outside_applications(Path("/Volumes/Music Sorter/Music Sorter.app"))
+    assert not updater.runs_from_outside_applications(Path("/Applications/Music Sorter.app"))
     assert not updater.runs_from_outside_applications(None)
-    assert updater.in_applications(Path("/Applications/BAKKIS MUSIC SORTER.app"))
-    assert updater.install_problem(Path("/Volumes/BAKKIS MUSIC SORTER/BAKKIS MUSIC SORTER.app")) == updater.MOVE_HINT
+    assert updater.in_applications(Path("/Applications/Music Sorter.app"))
+    assert updater.install_problem(Path("/Volumes/Music Sorter/Music Sorter.app")) == updater.MOVE_HINT

@@ -26,11 +26,11 @@ import urllib.request
 from pathlib import Path
 from typing import Callable, Optional
 
-BUNDLE_ID = "com.bakkis.music-sorter"
-ASSET_RE = re.compile(r"^BAKKIS-MUSIC-SORTER-[\w.]+\.zip$")
+BUNDLE_ID = "com.musicsorter.app"
+ASSET_RE = re.compile(r"^Music-Sorter-[\w.]+\.zip$")
 CHUNK = 256 * 1024
 TIMEOUT = 30.0
-STAGING_PREFIX = ".bakkis-update-"
+STAGING_PREFIX = ".music-sorter-update-"
 
 
 class UpdateError(Exception):
@@ -39,7 +39,7 @@ class UpdateError(Exception):
 
 def app_bundle() -> Optional[Path]:
     """The running .app (``…/X.app/Contents/MacOS/exe``), or None when running from source."""
-    override = os.environ.get("BAKKIS_UPDATE_BUNDLE")  # tests
+    override = os.environ.get("MUSIC_SORTER_UPDATE_BUNDLE") or os.environ.get("BAKKIS_UPDATE_BUNDLE")  # tests
     if override:
         return Path(override)
     if not getattr(sys, "frozen", False):
@@ -49,7 +49,7 @@ def app_bundle() -> Optional[Path]:
     return bundle if bundle is not None and bundle.suffix == ".app" else None
 
 
-MOVE_HINT = "Drag BAKKIS MUSIC SORTER to your Applications folder to update with one click."
+MOVE_HINT = "Drag Music Sorter to your Applications folder to update with one click."
 
 
 def runs_from_outside_applications(bundle: Optional[Path]) -> bool:
@@ -191,7 +191,7 @@ class Installer:
             self._staging = staging
             zpath = staging / asset["name"]
             digest = hashlib.sha256()
-            req = urllib.request.Request(asset["url"], headers={"User-Agent": "BAKKIS-MUSIC-SORTER"})
+            req = urllib.request.Request(asset["url"], headers={"User-Agent": "Music-Sorter"})
             with self._opener(req, timeout=TIMEOUT) as res, open(zpath, "wb") as out:
                 total = int(res.headers.get("Content-Length") or asset["size"] or 0)
                 done = 0

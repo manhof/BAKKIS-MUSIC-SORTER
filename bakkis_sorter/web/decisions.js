@@ -11,7 +11,6 @@ import { Wave } from "./wave.js";
 
 const MAX_AUTO_SKIPS = 3;
 const COACH_SORTS = 3;
-const SUPPORT_URL = "https://buymeacoffee.com/bakkis";
 
 const $ = (id) => document.getElementById(id);
 
@@ -40,7 +39,7 @@ export async function ensureMoveAcknowledged() {
   if (!s || s.file_operation !== "move" || s.move_warning_acknowledged) return true;
   const choice = await modal({
     title: "Files will be moved",
-    body: "Sorting moves files into BAKKIS_SORTED inside this folder. If these tracks are in a Rekordbox or Serato library, their links will break. Copy mode keeps the originals where they are.",
+    body: "Sorting moves files into SORTED_MUSIC inside this folder. If these tracks are in a Rekordbox or Serato library, their links will break. Copy mode keeps the originals where they are.",
     buttons: [
       { label: "Cancel", value: null },
       { label: "Use copy", value: "copy" },
@@ -128,12 +127,6 @@ export async function decide({ kind, slot, auto }) {
       if (auto === "error") toast(`${cantPlay(cur, name)} — skipped`, { level: "warning", undo: true });
       else if (auto === "ended") toast(`Track ended — skipped “${name}”`, { undo: true });
       else toast(kind === "skip" ? `Skipped “${name}”` : `${verb} ${label}`, { undo: true });
-    }
-    if (snap.support_nudge && SUPPORT_URL) {
-      toast(`${snap.support_nudge} tracks sorted! If it saves you time, buy me a coffee ☕`, {
-        ms: 12000,
-        action: { label: "Support", fn: () => window.openExternal && window.openExternal(SUPPORT_URL) },
-      });
     }
     refreshCountsSoon();
   } catch (e) {

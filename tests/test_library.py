@@ -28,8 +28,8 @@ def test_scan_formats_and_junk(music):
 def test_scan_skip_rules(music):
     touch(music / "top.mp3")
     touch(music / "Promos" / "Label" / "deep.mp3")
-    touch(music / "BAKKIS_SORTED" / "DJ Sorting" / "Keep" / "sorted.mp3")
-    touch(music / "Old Crate" / "BAKKIS_SORTED" / "Keep" / "nested-sorted.mp3")
+    touch(music / "SORTED_MUSIC" / "DJ Sorting" / "Keep" / "sorted.mp3")
+    touch(music / "Old Crate" / "SORTED_MUSIC" / "Keep" / "nested-sorted.mp3")
     touch(music / ".Trash" / "t.mp3")
     touch(music / "ARCHIVE" / "old.mp3")  # v1 flat output at the root
     touch(music / "2025-01-01 - KEEP" / "dated.mp3")
@@ -111,21 +111,21 @@ def test_source_folder_display(music):
 
 def test_destinations(music):
     r = music.resolve()
-    assert library.slot_destination_dir(music, SWIPE, 0, dated=False) == r / "BAKKIS_SORTED" / "DJ Sorting" / "Keep"
+    assert library.slot_destination_dir(music, SWIPE, 0, dated=False) == r / "SORTED_MUSIC" / "DJ Sorting" / "Keep"
     assert library.slot_destination_dir(music, SWIPE, 2, dated=True, today=DAY) == (
-        r / "BAKKIS_SORTED" / "DJ Sorting" / "2026-10-23" / "Favorite"
+        r / "SORTED_MUSIC" / "DJ Sorting" / "2026-10-23" / "Favorite"
     )
-    assert library.slot_destination_dir(music, GRID, 1, dated=False) == r / "BAKKIS_SORTED" / "Genre-Sorting" / "Tech- House"
+    assert library.slot_destination_dir(music, GRID, 1, dated=False) == r / "SORTED_MUSIC" / "Genre-Sorting" / "Tech- House"
 
 
 def test_skipped_destination_preserves_subfolders(music):
     r = music.resolve()
     src = r / "Promos" / "Label" / "x.mp3"
     assert library.skipped_destination_dir(music, SWIPE, src, dated=True, today=DAY) == (
-        r / "BAKKIS_SORTED" / "DJ Sorting" / "2026-10-23" / "Skipped" / "Promos" / "Label"
+        r / "SORTED_MUSIC" / "DJ Sorting" / "2026-10-23" / "Skipped" / "Promos" / "Label"
     )
     assert library.skipped_destination_dir(music, SWIPE, r / "x.mp3", dated=False) == (
-        r / "BAKKIS_SORTED" / "DJ Sorting" / "Skipped"
+        r / "SORTED_MUSIC" / "DJ Sorting" / "Skipped"
     )
 
 
@@ -155,10 +155,10 @@ def test_cleanup_never_removes_root_or_sorted_tree(music):
     src.unlink()
     assert library.cleanup_empty_parents(src, music) == ([], None)
     assert r.is_dir()
-    inside = touch(r / "BAKKIS_SORTED" / "P" / "Keep" / "y.mp3")
+    inside = touch(r / "SORTED_MUSIC" / "P" / "Keep" / "y.mp3")
     inside.unlink()
     assert library.cleanup_empty_parents(inside, music) == ([], None)
-    assert (r / "BAKKIS_SORTED" / "P" / "Keep").is_dir()
+    assert (r / "SORTED_MUSIC" / "P" / "Keep").is_dir()
 
 
 def test_cleanup_stops_at_nonempty_subdir(music):
@@ -189,4 +189,41 @@ def test_scan_job_streaming_batches(music):
     assert len(batches[2]) == 15
     flattened = [p for b in batches for p in b]
     assert flattened == done[0]
+
+
+def test_legacy_bakkis_sorted_compatibility(music):
+    """Existing BAKKIS_SORTED / BAKKIS_SORTED_COPIES folders remain recognized alongside SORTED_MUSIC."""
+    from bakkis_sorter import listen
+
+    r = music.resolve()
+    legacy_dir = r / "BAKKIS_SORTED" / "Quick Sort" / "Keep"
+    legacy_copy_dir = r / "BAKKIS_SORTED_COPIES" / "Quick Sort" / "Keep"
+    legacy_track = touch(legacy_dir / "old.mp3")
+    touch(legacy_copy_dir / "copy.mp3")
+    unsorted_track = touch(r / "fresh.mp3")
+
+    # Legacy sorted folders are skipped when scanning music root
+    found = library.scan(music)
+    assert found == [unsorted_track]
+
+    # Second-pass sorting inside legacy BAKKIS_SORTED & BAKKIS_SORTED_COPIES is recognized as in-place
+    assert library.tree_of(legacy_dir) == r / "BAKKIS_SORTED"
+    assert library.tree_of(legacy_copy_dir) == r / "BAKKIS_SORTED_COPIES"
+    assert library.sorts_in_place(legacy_dir) is True
+    assert r / "BAKKIS_SORTED" in library.tree_roots(music)
+    assert r / "BAKKIS_SORTED_COPIES" in library.tree_roots(music)
+
+    # Discover mode enumerates and resolves legacy BAKKIS_SORTED / BAKKIS_SORTED_COPIES sources
+    sources = listen.sorted_sources(music)
+    keys = {s["key"] for s in sources}
+    assert "sorted:Quick Sort/Keep" in keys
+    assert "copies:Quick Sort/Keep" in keys
+    assert listen.resolve_source(music, "sorted:Quick Sort/Keep") == legacy_dir
+    assert listen.resolve_source(music, "copies:Quick Sort/Keep") == legacy_copy_dir
+
+    # Empty-parent cleanup never deletes inside legacy BAKKIS_SORTED
+    legacy_track.unlink()
+    assert library.cleanup_empty_parents(legacy_track, music) == ([], None)
+    assert legacy_dir.is_dir()
+
 

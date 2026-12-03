@@ -5,8 +5,6 @@ import {
   openExternal,
   reportProblem,
   FOLLOW_LINKS,
-  CONTACT_EMAIL,
-  SUPPORT_URL,
   START_CHOICES,
 } from "./common.js";
 import { PresetEditor } from "./presets.js";
@@ -27,8 +25,8 @@ export const SETTINGS_SCHEMA = [
   {
     key: "file_operation", type: "select", label: "Files", options: [["move", "Move tracks"], ["copy", "Copy tracks"]],
     note: () => isCopy()
-      ? "Copies go to BAKKIS_SORTED_COPIES; your originals stay where they are."
-      : "Tracks move into BAKKIS_SORTED. Rekordbox and Serato lose track of moved files; choose Copy if that matters.",
+      ? "Copies go to SORTED_MUSIC_COPIES; your originals stay where they are."
+      : "Tracks move into SORTED_MUSIC. Rekordbox and Serato lose track of moved files; choose Copy if that matters.",
   },
   { key: "cleanup_empty_source_folders_after_sort", type: "bool", label: "Remove folders that become empty", note: "Undo recreates them.", show: () => !isCopy(), cls: "set-sub-option" },
   {
@@ -227,7 +225,7 @@ export const SettingsDrawer = {
           countsRow.textContent = `Logs: ${stats.counts.app_logs || 0} · Peaks: ${stats.counts.waveform_peaks || 0} · Reviews: ${stats.counts.promo_reviews || 0} · History: ${stats.counts.session_history || 0}`;
         }
       } catch (_) {
-        dbSizeBadge.textContent = "Database: bakkis.db";
+        dbSizeBadge.textContent = "Database: music_sorter.db";
       }
     };
 
@@ -297,7 +295,7 @@ export const SettingsDrawer = {
     clearBtn.addEventListener("click", async () => {
       const ok = await modal({
         title: "Clear all system logs?",
-        body: "This purges recent log entries from bakkis.db. Database statistics, review history, and peaks will not be affected.",
+        body: "This purges recent log entries from music_sorter.db. Database statistics, review history, and peaks will not be affected.",
         buttons: [{ label: "Cancel", value: false }, { label: "Clear Logs", value: true, danger: true }],
       });
       if (!ok) return;
@@ -499,27 +497,34 @@ export const SettingsDrawer = {
 
     body.appendChild(el("h3", "set-section", "About"));
     const box = el("div", "about");
-    const logo = el("span", "logo logo-boxed about-logo");
-    logo.setAttribute("role", "img");
-    logo.setAttribute("aria-label", "BAKKIS");
-    box.appendChild(logo);
-    box.appendChild(el("div", "muted small", `BAKKIS MUSIC SORTER ${S ? S.version || "" : ""} · Free and open source (MIT)`));
+    box.appendChild(el("div", "about-brand", "MUSIC SORTER"));
+    box.appendChild(el("div", "muted small", `Music Sorter ${S ? S.version || "" : ""} · Free and open source (MIT)`));
     if (S && S.update && S.update.newer) {
       const up = el("button", "link-btn", `Version ${S.update.latest} is available: ${S.update.can_install ? "update now" : "download"}`);
       up.type = "button";
       up.addEventListener("click", () => (S.update.can_install ? installUpdate() : openExternal(S.update.url)));
       box.appendChild(up);
     }
-    const follow = el("div", "about-links");
-    follow.appendChild(el("span", "muted small", "Follow BAKKIS"));
+    const credits = el("div", "about-credits");
+    credits.appendChild(el("div", "about-credits-title", "Credits & Thanks"));
+    credits.appendChild(
+      el(
+        "div",
+        "muted small",
+        "Originally created as BAKKIS MUSIC SORTER by BAKKIS. Special thanks to BAKKIS for building and open-sourcing the original project."
+      )
+    );
+    const creditLinks = el("div", "about-links");
     for (const [label, url] of FOLLOW_LINKS) {
       const a = el("button", "link-btn", label);
       a.type = "button";
       a.title = url;
       a.addEventListener("click", () => openExternal(url));
-      follow.appendChild(a);
+      creditLinks.appendChild(a);
     }
-    box.appendChild(follow);
+    credits.appendChild(creditLinks);
+    box.appendChild(credits);
+
     const btns = el("div", "set-btns");
     const mk = (label, fn, cls = "ghost-btn small-btn") => {
       const b = el("button", cls, label);
@@ -527,10 +532,8 @@ export const SettingsDrawer = {
       b.addEventListener("click", fn);
       btns.appendChild(b);
     };
-    if (SUPPORT_URL) mk("♥ Support", () => openExternal(SUPPORT_URL), "primary-btn small-btn");
-    mk("Why I built this", () => { if (Drawers) Drawers.close(); if (Welcome) Welcome.show(); });
+    mk("How it works", () => { if (Drawers) Drawers.close(); if (Welcome) Welcome.show(); });
     mk("Report a problem", reportProblem);
-    mk(`Contact: ${CONTACT_EMAIL}`, () => openExternal(`mailto:${CONTACT_EMAIL}`));
     box.appendChild(btns);
     body.appendChild(box);
   },
@@ -600,7 +603,7 @@ export const SettingsDrawer = {
     const refreshCountsSoon = window.refreshCountsSoon;
     const ok = await modal({
       title: `Delete “${p.name}”?`,
-      body: "The preset is removed. Folders already created in BAKKIS_SORTED stay where they are.",
+      body: "The preset is removed. Folders already created in SORTED_MUSIC stay where they are.",
       buttons: [{ label: "Cancel", value: false }, { label: "Delete", value: true, danger: true }],
     });
     if (!ok) return;

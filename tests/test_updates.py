@@ -6,7 +6,7 @@ from bakkis_sorter import updates
 
 def fake(payload=None, exc=None):
     def opener(req, timeout):
-        assert "BAKKIS" in req.get_header("User-agent")
+        assert "Music-Sorter" in req.get_header("User-agent")
         if exc:
             raise exc
         return io.BytesIO(json.dumps(payload).encode())

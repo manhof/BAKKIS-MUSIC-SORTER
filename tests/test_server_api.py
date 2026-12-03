@@ -19,7 +19,7 @@ def test_sort_undo_flow_over_http(app, music):
     assert status == 409  # stale id (double press)
 
     backend.session.flush()
-    assert (music.resolve() / "BAKKIS_SORTED" / "Quick Sort" / "Keep" / "a.mp3").exists()
+    assert (music.resolve() / "SORTED_MUSIC" / "Quick Sort" / "Keep" / "a.mp3").exists()
     assert api(server, "folder_counts", mode="swipe")[1]["result"] == [1, 0, 0]
 
     status, body = api(server, "undo")
@@ -134,7 +134,7 @@ def test_diagnostics_and_vacuum_api(app):
     assert status == 200
     bundle = body["result"]
     assert bundle["copied"] is True
-    assert "BAKKIS MUSIC SORTER — Diagnostic Report" in bundle["report"]
+    assert "Music Sorter — Diagnostic Report" in bundle["report"]
     assert "Table Counts" in bundle["report"]
 
 

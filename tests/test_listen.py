@@ -7,7 +7,7 @@ from .server_helpers import api, app, load, request  # noqa: F401  (fixture + he
 
 
 def tree(music):
-    s = music.resolve() / "BAKKIS_SORTED"
+    s = music.resolve() / "SORTED_MUSIC"
     for p in ["Quick Sort/Keep/a.mp3", "Quick Sort/Keep/b.mp3", "Quick Sort/2026-10-23/Favorite/c.mp3",
               "Quick Sort/Skipped/Deep/x.mp3", "_Playlists/x.mp3"]:
         make_mp3(s / p)
@@ -35,7 +35,7 @@ def test_hearts_toggle_persist_and_create_folder(music, tmp_path):
     from bakkis_sorter.session import Journal
 
     tree(music)
-    keep = music.resolve() / "BAKKIS_SORTED" / "Quick Sort" / "Keep"
+    keep = music.resolve() / "SORTED_MUSIC" / "Quick Sort" / "Keep"
     a, b = keep / "a.mp3", keep / "b.mp3"
     hearts = listen.Hearts(tmp_path / "hearts.json")
     hearts.set(a, True, "Keep")
@@ -47,7 +47,7 @@ def test_hearts_toggle_persist_and_create_folder(music, tmp_path):
     journal = Journal(tmp_path / "journal")
     r1 = listen.create_folder(music, again, journal, "Hearted")
     r2 = listen.create_folder(music, again, journal, "Hearted")
-    assert r1["copied"] == 1 and r1["folder"].endswith("BAKKIS_SORTED_COPIES/Discover/Hearted")
+    assert r1["copied"] == 1 and r1["folder"].endswith("SORTED_MUSIC_COPIES/Discover/Hearted")
     assert r2["folder"].endswith("Hearted (2)")  # never overwrites
     assert a.exists()  # copies only
 
@@ -57,7 +57,7 @@ def test_current_location_follows_sorts(music, tmp_path):
 
     journal = Journal(tmp_path / "journal")
     src = music.resolve() / "x.mp3"
-    dest = music.resolve() / "BAKKIS_SORTED" / "Q" / "Keep" / "x.mp3"
+    dest = music.resolve() / "SORTED_MUSIC" / "Q" / "Keep" / "x.mp3"
     make_mp3(dest)
     journal.append({"event": "sort", "op": "move", "src": str(src), "dest": str(dest)})
     assert listen.current_location(src, journal) == dest

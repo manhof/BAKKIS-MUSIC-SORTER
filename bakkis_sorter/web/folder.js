@@ -164,7 +164,7 @@ export async function openCommentsFile() {
 }
 
 export function treePath(path) {
-  const m = /\/(BAKKIS_SORTED(?:_COPIES)?\/.*)$/.exec(path || "");
+  const m = /\/((?:SORTED_MUSIC|BAKKIS_SORTED)(?:_COPIES)?\/.*)$/.exec(path || "");
   return m ? m[1] : path;
 }
 
@@ -207,12 +207,12 @@ export async function checkForUpdate() {
     S.update = r;
     if (r.newer && r.url) {
       if (r.can_install)
-        toast(`BAKKIS MUSIC SORTER ${r.latest} is available`, {
+        toast(`Music Sorter ${r.latest} is available`, {
           ms: 15000,
           action: { label: "Update now", fn: installUpdate },
         });
       else
-        toast(`BAKKIS MUSIC SORTER ${r.latest} is available. ${r.install_problem || ""}`.trim(), {
+        toast(`Music Sorter ${r.latest} is available. ${r.install_problem || ""}`.trim(), {
           ms: 15000,
           action: {
             label: "Download",

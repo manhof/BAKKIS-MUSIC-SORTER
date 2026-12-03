@@ -86,7 +86,7 @@ def test_rescan_waits_for_pending_moves(app, music, monkeypatch):
     api(server, "sort", track_id=sess["current"]["id"], mode="swipe", slot=0)
     again = load(server, music)["session"]  # reload while a.mp3 is still being moved
     assert again["total"] == 1 and again["current"]["name"] == "b.mp3"
-    assert (music.resolve() / "BAKKIS_SORTED" / "Quick Sort" / "Keep" / "a.mp3").exists()
+    assert (music.resolve() / "SORTED_MUSIC" / "Quick Sort" / "Keep" / "a.mp3").exists()
 
 
 def test_no_sorting_while_a_folder_loads_and_none_after_close(app, music):
@@ -118,7 +118,7 @@ def test_no_empty_placeholder_when_the_source_is_gone(music, tmp_path):
         a.unlink()  # removed in Finder before the sort runs
         s.sort(s.current.id, "swipe", 0)
         s.flush()
-        assert not any((music / "BAKKIS_SORTED").rglob("a*.mp3")) if (music / "BAKKIS_SORTED").exists() else True
+        assert not any((music / "SORTED_MUSIC").rglob("a*.mp3")) if (music / "SORTED_MUSIC").exists() else True
     finally:
         s.close()
 
@@ -178,7 +178,7 @@ def test_history_put_back_of_a_copy_keeps_it_when_the_original_is_gone(music, tm
     s = Session(music, [a], presets=PresetStore(), settings=lambda: dict(default_settings(), file_operation="copy"), journal=j)
     s.sort(s.current.id, "swipe", 0)
     s.close()
-    copy = music.resolve() / "BAKKIS_SORTED_COPIES" / "Quick Sort" / "Keep" / "a.mp3"
+    copy = music.resolve() / "SORTED_MUSIC_COPIES" / "Quick Sort" / "Keep" / "a.mp3"
     a.unlink()
     entry_id = next(i["id"] for sess in history.load(j) for i in sess["items"])
     (res,) = history.restore(j, [entry_id])
@@ -193,7 +193,7 @@ def test_restart_starts_exactly_one_helper(tmp_path, monkeypatch):
     apps = tmp_path / "Applications"
     (apps / "X.app").mkdir(parents=True)
     inst = updater.Installer(apps / "X.app")
-    inst._staging = apps / ".bakkis-update-1"
+    inst._staging = apps / ".music-sorter-update-1"
     inst._staging.mkdir()
     inst._new_app = inst._staging / "X.app"
     inst.state["status"] = "ready"
@@ -218,9 +218,9 @@ def test_stale_update_leftovers_are_cleaned_up(tmp_path):
 
     apps = tmp_path / "Applications"
     (apps / "X.app").mkdir(parents=True)
-    old = apps / ".bakkis-update-123"
+    old = apps / ".music-sorter-update-123"
     (old / "unpacked" / "X.app").mkdir(parents=True)
-    fresh = apps / ".bakkis-update-456"
+    fresh = apps / ".music-sorter-update-456"
     fresh.mkdir()
     _os.utime(old, (time.time() - 3600, time.time() - 3600))
     keep = apps / "Other.app"

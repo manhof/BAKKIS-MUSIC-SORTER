@@ -126,7 +126,7 @@ class DuplicateIndex:
             parts = [x for x in rel.parent.parts if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", x)]
             # "<preset>/<folder>" -> "Keep · Quick Sort"
             folder = " · ".join(reversed(parts[:2])) if parts else rel.parent.as_posix()
-            if tree is not None and tree.name == library.COPIES_NAME:
+            if tree is not None and tree.name.lower() in library.COPIES_TREE_NAMES:
                 folder += " (copies)"
             return {"path": str(p), "folder": folder}
         return None

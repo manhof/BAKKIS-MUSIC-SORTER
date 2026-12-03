@@ -17,18 +17,18 @@ ROOT="$(cd "$(dirname "$0")" && pwd -P)"
 cd "$ROOT"
 [[ "$(uname -s)" == "Darwin" ]] || { echo "macOS only."; exit 1; }
 
-APP_NAME="BAKKIS MUSIC SORTER"
+APP_NAME="Music Sorter"
 PY="${ROOT}/.venv/bin/python"
 [[ -x "$PY" ]] || { /usr/bin/python3 -m venv .venv; }
 "$PY" -m pip install -q -r requirements.txt pyinstaller dmgbuild
 
 VERSION="$("$PY" -c 'import bakkis_sorter; print(bakkis_sorter.__version__)')"
-ZIP="dist/BAKKIS-MUSIC-SORTER-${VERSION}.zip"
-DMG="dist/BAKKIS-MUSIC-SORTER-${VERSION}.dmg"
+ZIP="dist/Music-Sorter-${VERSION}.zip"
+DMG="dist/Music-Sorter-${VERSION}.dmg"
 
 echo "Building ${APP_NAME} ${VERSION}…"
 rm -rf build "dist/${APP_NAME}" "dist/${APP_NAME}.app" "$ZIP" "$DMG"
-"$PY" -m PyInstaller --noconfirm --clean --distpath dist --workpath build packaging/bakkis_music_sorter.spec
+"$PY" -m PyInstaller --noconfirm --clean --distpath dist --workpath build packaging/music_sorter.spec
 
 APP="dist/${APP_NAME}.app"
 [[ -d "$APP" ]] || { echo "Build failed: ${APP} missing"; exit 1; }

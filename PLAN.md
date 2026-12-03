@@ -1,6 +1,6 @@
 # BAKKIS MUSIC SORTER v2 — rebuild plan
 
-Status: v3.0.4 patch update implemented on `manhof-3.x-update` (Unified `"Promos"` card breadcrumb root & settings folder guard on top of v3.0.3 performance overhaul).
+Status: v3.1.0 minor update implemented on `manhof-3.x-update` (Rebrand to **Music Sorter**, `SORTED_MUSIC` / `SORTED_MUSIC_COPIES` output trees with legacy compatibility, automatic `music_sorter.db` & `com.musicsorter.app` Keychain migration, and Credits & Thanks to BAKKIS in About/README).
 
 ## Goal
 
@@ -39,6 +39,7 @@ Rebuild and evolve the app with a modern UI (pywebview + HTML/CSS/JS) that is **
 | Version 3.0.2 | Patch Update (`__version__ = "3.0.2"`). README Getting Started shortcuts formatted onto distinct lines with bullets for improved scannability across both workflows. |
 | Version 3.0.3 | Patch Update (`__version__ = "3.0.3"`). Decoupled `libsonare` DSP from synchronous `read_meta()`, split `WarmupEngine` into Fast I/O + windowed DSP worker, converted promo prefetch to priority queue with current-track head-start, added non-blocking WKWebView async `fetch()`, parallelized Inflyte/Trackstack boot, and gated frontend upcoming preloads until `playback:playing`. |
 | Version 3.0.4 | Patch Update (`__version__ = "3.0.4"`). Unified promo card breadcrumb root label from `"Inflyte Promo Box"` to `"Promos"` across Inflyte and Trackstack releases, updated done-screen fallback checks, and disabled saving `"Promos"` as a local default folder in Settings. |
+| Version 3.1.0 | Minor Update (`__version__ = "3.1.0"`). Rebranded to **Music Sorter**, renamed default sorted output folders to `SORTED_MUSIC` / `SORTED_MUSIC_COPIES` (with backwards-compatible detection for legacy `BAKKIS_SORTED*`), migrated runtime config dir (`~/Library/Application Support/Music Sorter`), SQLite DB (`music_sorter.db`), and macOS Keychain/bundle ID (`com.musicsorter.app`), and added a dedicated Credits & Thanks section honoring BAKKIS in Settings → About and README. |
 | Contact | `bakkis@bakkis.com` in README, at the bottom of Settings (version + Contact), and a "Report a problem" button (prefilled e-mail with app + macOS version). |
 
 ## Problems found in v1 (fix or avoid in v2)

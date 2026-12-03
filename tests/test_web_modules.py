@@ -181,7 +181,7 @@ def test_promo_caught_up_and_history_drawer() -> None:
     """Verify promo caught-up empty state and history drawer markup & controllers."""
     import bakkis_sorter
 
-    assert bakkis_sorter.__version__ == "3.0.4"
+    assert bakkis_sorter.__version__ == "3.1.0"
 
     html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
     assert 'id="promo-caught-up"' in html
@@ -259,6 +259,29 @@ def test_frontend_preload_gate_and_cancel_helpers() -> None:
     assert "scheduleUpcomingWarmup(" in app_js
     assert 'bus.on("playback:playing"' in app_js
     assert "Player.cancelStalePreloads(" in app_js
+
+
+def test_music_sorter_rebrand_and_credits() -> None:
+    """Verify generic Music Sorter branding across UI while preserving BAKKIS Credits & Thanks in About."""
+    import bakkis_sorter
+
+    assert bakkis_sorter.APP_NAME == "Music Sorter"
+
+    html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+    assert "<title>Music Sorter</title>" in html
+    assert "Welcome to Music Sorter" in html
+    assert "Hi, I'm BAKKIS." not in html
+    assert "SORTED_MUSIC" in html
+
+    settings_js = (WEB_DIR / "drawers" / "settings.js").read_text(encoding="utf-8")
+    assert "Credits & Thanks" in settings_js
+    assert "Originally created as BAKKIS MUSIC SORTER by BAKKIS" in settings_js
+    assert "music_sorter.db" in settings_js
+
+    app_js = (WEB_DIR / "app.js").read_text(encoding="utf-8")
+    assert "Sorted with Music Sorter" in app_js
+    assert "Follow BAKKIS on" not in app_js
+
 
 
 

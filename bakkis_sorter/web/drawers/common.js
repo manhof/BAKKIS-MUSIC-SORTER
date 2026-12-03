@@ -12,16 +12,13 @@ export const START_CHOICES = [
   [150, "2:30"], [180, "3:00"], [240, "4:00"], [300, "5:00"], [360, "6:00"],
 ];
 
-// Promo / contact. Links open in the default browser via the backend (never inside the app window).
-export const CONTACT_EMAIL = "bakkis@bakkis.com";
+// Credits & attribution for the original BAKKIS MUSIC SORTER creator.
+export const ORIGINAL_CREATOR_URL = "https://bakkis.com";
 export const SUPPORT_URL = "https://ko-fi.com/bakkis";
+export const CONTACT_EMAIL = "bakkis@bakkis.com";
 export const FOLLOW_LINKS = [
-  ["Spotify", "https://open.spotify.com/artist/4gKuT9rOlvCpHJUkWp4JFv"],
-  ["SoundCloud", "https://soundcloud.com/bakkismusic"],
-  ["Instagram", "https://www.instagram.com/bakkismusic/"],
-  ["Beatport", "https://www.beatport.com/artist/bakkis/1216154"],
-  ["Traxsource", "https://www.traxsource.com/artist/842861/bakkis"],
   ["bakkis.com", "https://bakkis.com"],
+  ["Support BAKKIS on Ko-fi", "https://ko-fi.com/bakkis"],
 ];
 
 export function openExternal(url) {
@@ -48,7 +45,7 @@ export async function reportProblem() {
     "",
     "",
     "---",
-    `App: BAKKIS MUSIC SORTER ${about.version || state.version || ""}`,
+    `App: Music Sorter ${about.version || state.version || ""}`,
     `macOS: ${about.macos || ""}`,
     `Mode: ${state.mode || ""} · ${state.settings ? state.settings.file_operation : ""}`,
   ];
@@ -62,6 +59,6 @@ export async function reportProblem() {
       }
     }
   }
-  const subject = `BAKKIS MUSIC SORTER ${about.version || ""} – problem`;
+  const subject = `Music Sorter ${about.version || ""} – problem`;
   openExternal(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`);
 }

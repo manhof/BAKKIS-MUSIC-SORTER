@@ -45,7 +45,7 @@ export const PresetEditor = {
     name.maxLength = 80;
     name.addEventListener("input", () => (d.name = name.value));
     nameRow.appendChild(name);
-    const tree = S && S.settings && S.settings.file_operation === "copy" ? "BAKKIS_SORTED_COPIES" : "BAKKIS_SORTED";
+    const tree = S && S.settings && S.settings.file_operation === "copy" ? "SORTED_MUSIC_COPIES" : "SORTED_MUSIC";
     const output = () => `Output: ${tree}/${d.name || "…"}/${d.dated ? "YYYY-MM-DD/" : ""}`;
     nameRow.appendChild(el("div", "set-note", output()));
     name.addEventListener("input", () => (nameRow.lastChild.textContent = output()));

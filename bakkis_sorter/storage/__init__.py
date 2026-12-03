@@ -1,8 +1,9 @@
-"""Encrypted SQLite storage (``bakkis.db``) backed by macOS Keychain + CommonCrypto AES-256."""
+"""Encrypted SQLite storage (``music_sorter.db``) backed by macOS Keychain + CommonCrypto AES-256."""
 
 from __future__ import annotations
 
 import os
+import shutil
 import sqlite3
 import threading
 from pathlib import Path
@@ -17,6 +18,8 @@ from .crypto import (
     DB_FILENAME,
     KEYCHAIN_ACCOUNT,
     KEYCHAIN_SERVICE,
+    LEGACY_DB_FILENAME,
+    LEGACY_KEYCHAIN_SERVICE,
     get_or_create_master_key,
 )
 from .comments import CommentStorageMixin
@@ -36,11 +39,22 @@ class EncryptedStorage(
     LibraryStorageMixin,
     DiagnosticStorageMixin,
 ):
-    """Thread-safe encrypted SQLite store (`bakkis.db`) in WAL mode."""
+    """Thread-safe encrypted SQLite store (`music_sorter.db`) in WAL mode."""
 
     def __init__(self, db_path: Optional[Path] = None, master_key: Optional[bytes] = None) -> None:
         self.db_path = Path(db_path) if db_path is not None else (config_dir() / DB_FILENAME)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.db_path.exists() and self.db_path.name == DB_FILENAME:
+            legacy_db = self.db_path.parent / LEGACY_DB_FILENAME
+            if legacy_db.is_file():
+                for suffix in ("", "-wal", "-shm"):
+                    src = self.db_path.parent / f"{LEGACY_DB_FILENAME}{suffix}"
+                    dst = self.db_path.parent / f"{DB_FILENAME}{suffix}"
+                    if src.is_file() and not dst.exists():
+                        try:
+                            shutil.copy2(src, dst)
+                        except OSError:
+                            pass
         key = master_key or get_or_create_master_key(
             db_dir=self.db_path.parent if db_path is not None else None
         )

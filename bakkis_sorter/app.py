@@ -42,6 +42,44 @@ def folder_from_drop(paths: list[str]) -> Optional[str]:
     return None
 
 
+def _validate_window_position(
+    x: Optional[int], y: Optional[int], width: int, height: int
+) -> tuple[Optional[int], Optional[int]]:
+    """Return ``(x, y)`` if the window intersects a connected macOS screen, else ``(None, None)``.
+
+    Prevents a pywebview Cocoa crash (``i.window.screen().frame()`` on ``None``) when
+    saved coordinates point to a disconnected monitor or off-screen area.
+    """
+    if not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+        return None, None
+    try:
+        import AppKit
+
+        main_screen = AppKit.NSScreen.mainScreen()
+        screens = AppKit.NSScreen.screens() or []
+        if main_screen is None or not screens:
+            return None, None
+        main_frame = main_screen.frame()
+        # Match pywebview cocoa.py move(x, y): setFrameTopLeftPoint_(main.origin.x + x, main.origin.y + main.height - y)
+        left = float(main_frame.origin.x) + float(x)
+        top = float(main_frame.origin.y) + (float(main_frame.size.height) - float(y))
+        right = left + float(width)
+        bottom = top - float(height)
+        for scr in screens:
+            vf = scr.visibleFrame()
+            sx1 = float(vf.origin.x)
+            sy1 = float(vf.origin.y)
+            sx2 = sx1 + float(vf.size.width)
+            sy2 = sy1 + float(vf.size.height)
+            ix = min(right, sx2) - max(left, sx1)
+            iy = min(top, sy2) - max(bottom, sy1)
+            if ix >= 100.0 and iy >= 100.0:
+                return int(x), int(y)
+        return None, None
+    except Exception:  # noqa: BLE001 - non-macOS or headless test environment
+        return None, None
+
+
 class NativeBridge:
     """Window-level actions. ``window`` is a ``webview.Window`` (or a test double)."""
 
@@ -67,8 +105,20 @@ class NativeBridge:
                 frame = native.frame()
                 w = int(frame.size.width)
                 h = int(frame.size.height)
-                x = int(frame.origin.x)
-                y = int(frame.origin.y)
+                x: Optional[int] = None
+                y: Optional[int] = None
+                if native.screen() is not None:
+                    try:
+                        import AppKit
+
+                        main_screen = AppKit.NSScreen.mainScreen()
+                        if main_screen is not None:
+                            mf = main_screen.frame()
+                            x = int(frame.origin.x - mf.origin.x)
+                            y = int(mf.size.height - (frame.origin.y + frame.size.height - mf.origin.y))
+                    except Exception:
+                        x = None
+                        y = None
             else:
                 w = int(getattr(self.window, "width", DEFAULT_WINDOW_SIZE[0]))
                 h = int(getattr(self.window, "height", DEFAULT_WINDOW_SIZE[1]))
@@ -177,7 +227,7 @@ def set_dock_icon() -> None:
 def main() -> int:
     import webview
 
-    debug = bool(os.environ.get("BAKKIS_DEBUG"))
+    debug = bool(os.environ.get("MUSIC_SORTER_DEBUG") or os.environ.get("BAKKIS_DEBUG"))
     migrate_from_v1()
     backend = AppBackend()
     server = AppServer(backend).start()
@@ -188,7 +238,7 @@ def main() -> int:
     except Exception:
         pass
     if debug:
-        print(f"BAKKIS MUSIC SORTER server: {server.url}", flush=True)
+        print(f"Music Sorter server: {server.url}", flush=True)
 
     storage = get_storage()
     layout = WindowLayout.from_dict(storage.get_kv("window_layout"))
@@ -198,6 +248,7 @@ def main() -> int:
     init_h = max(MIN_WINDOW_SIZE[1], init_h)
     init_x = layout.x if layout else None
     init_y = layout.y if layout else None
+    init_x, init_y = _validate_window_position(init_x, init_y, init_w, init_h)
     is_fs = layout.is_fullscreen if layout else False
 
     window = webview.create_window(
@@ -205,8 +256,8 @@ def main() -> int:
         server.url,
         width=init_w,
         height=init_h,
-        x=init_x if isinstance(init_x, (int, float)) else None,
-        y=init_y if isinstance(init_y, (int, float)) else None,
+        x=init_x,
+        y=init_y,
         min_size=MIN_WINDOW_SIZE,
         background_color=BACKGROUND_COLOR,
         text_select=False,

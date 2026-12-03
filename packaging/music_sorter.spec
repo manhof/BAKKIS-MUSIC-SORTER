@@ -1,4 +1,4 @@
-# PyInstaller spec for BAKKIS MUSIC SORTER v2. Built by ../build_mac_app.sh; see ../PACKAGING.md.
+# PyInstaller spec for Music Sorter. Built by ../build_mac_app.sh; see ../PACKAGING.md.
 #
 # Windowed macOS .app targeting Apple Silicon (arm64) by default (or universal2 if configured).
 # pywebview uses macOS system WebKit, so no heavy browser engines are bundled.
@@ -9,10 +9,10 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_all
 
 ROOT = Path(SPECPATH).parent
-APP_NAME = "BAKKIS MUSIC SORTER"
+APP_NAME = "Music Sorter"
 VERSION = re.search(r'__version__ = "([^"]+)"', (ROOT / "bakkis_sorter" / "__init__.py").read_text()).group(1)
 IDENTITY = os.environ.get("CODESIGN_IDENTITY") or None
-TARGET_ARCH = os.environ.get("BAKKIS_ARCH", platform.machine())
+TARGET_ARCH = os.environ.get("MUSIC_SORTER_ARCH") or os.environ.get("BAKKIS_ARCH", platform.machine())
 
 # Collect libsonare native dylib, signatures, and models
 sonare_datas, sonare_binaries, sonare_hidden = collect_all("libsonare")
@@ -50,7 +50,7 @@ app = BUNDLE(
     coll,
     name=f"{APP_NAME}.app",
     icon=str(ROOT / "assets" / "icon" / "AppIcon.icns"),
-    bundle_identifier="com.bakkis.music-sorter",
+    bundle_identifier="com.musicsorter.app",
     version=VERSION,
     info_plist={
         "CFBundleName": APP_NAME,
@@ -60,6 +60,6 @@ app = BUNDLE(
         "LSMinimumSystemVersion": "13.0",
         "LSApplicationCategoryType": "public.app-category.music",
         "NSHighResolutionCapable": True,
-        "NSHumanReadableCopyright": "© 2026 Andreas Bakketeig (BAKKIS). MIT License.",
+        "NSHumanReadableCopyright": "MIT License. Originally created by BAKKIS.",
     },
 )

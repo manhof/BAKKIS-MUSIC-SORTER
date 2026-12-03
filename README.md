@@ -1,19 +1,15 @@
-# BAKKIS MUSIC SORTER
+# Music Sorter
 
 **Fast. Instinctive. Sorting & Promo Response.**
 
 *Clear the backlog. Keep the bangers. Respond in seconds.*
 
-A free macOS app for DJs and producers with two focused workflows:
+A free, open-source macOS app for DJs and producers with two focused workflows:
 
 1. **Sorting & Organizing Local Music**: Sort massive crates, downloads, and unorganized folders one track at a time. Listen from the best part, decide with a single key or swipe, and file the music away instantly while the next track plays.
 2. **Responding to Music Promos**: A unified promo reviewer combining **Inflyte Promo Box** and **Trackstack** into one fast queue. Preview releases, send automated ratings and comments with a single keystroke, download full-res tracks directly to your Downloads folder, and queue feedback offline for flights.
 
-Made by [BAKKIS](https://bakkis.com), DJ and producer from Norway.
-
-> *My music folders were huge and messy, and sorting them meant endless clicking and dragging. So I built the app I wanted: listen, swipe, next. No mouse needed.* (BAKKIS)
-
-*Promo review integration, cross-platform queueing, and v3.0 performance enhancements were conceived and developed in collaboration with DJ and producer [Ed Hoffman](https://www.instagram.com/edhoffman_music/) ([@edhoffman_music](https://www.instagram.com/edhoffman_music/)), who needed a lightning-fast way to eliminate promo backlogs and respond to label promotions without clicking through endless websites.*
+*Originally created as BAKKIS MUSIC SORTER by [BAKKIS](https://bakkis.com) — see [Credits & Thanks](#credits--thanks) below.*
 
 - **Two Core Modes**: Swipe mode (Keep, Archive, Favorite, Skip) & Grid mode (sort into up to 9 genre crates)
 - **Unified Promo Box**: Review Inflyte & Trackstack campaigns in one combined stream
@@ -30,8 +26,8 @@ Made by [BAKKIS](https://bakkis.com), DJ and producer from Norway.
 
 **Requirements:** macOS 13 Ventura or later, Apple Silicon or Intel.
 
-1. Download `BAKKIS-MUSIC-SORTER-x.y.z.dmg` from [bakkis.com/tools](https://bakkis.com/tools) or the [Releases page](https://github.com/andreasbakketeig-hub/BAKKIS-MUSIC-SORTER/releases).
-2. Open the DMG and drag **BAKKIS MUSIC SORTER** onto the **Applications** folder in the window. (Open it from Applications, not from the DMG: only then can it update itself.)
+1. Download `Music-Sorter-x.y.z.dmg` from the [Releases page](https://github.com/manhof/BAKKIS-MUSIC-SORTER/releases).
+2. Open the DMG and drag **Music Sorter** onto the **Applications** folder in the window. (Open it from Applications, not from the DMG: only then can it update itself.)
 3. Open it once as described below. You only need to do this the first time. You can then eject the DMG and delete it.
 
 ### First launch of an unsigned app
@@ -40,14 +36,14 @@ The app is not signed with an Apple Developer ID yet, so macOS asks you to confi
 
 **macOS 15 Sequoia and later**
 
-1. Double-click **BAKKIS MUSIC SORTER** in Applications. macOS says it could not verify the app. Click **Done**.
+1. Double-click **Music Sorter** in Applications. macOS says it could not verify the app. Click **Done**.
 2. Open **System Settings → Privacy & Security**.
-3. Scroll down to **Security**. Next to *"BAKKIS MUSIC SORTER" was blocked to protect your Mac*, click **Open Anyway**.
+3. Scroll down to **Security**. Next to *"Music Sorter" was blocked to protect your Mac*, click **Open Anyway**.
 4. Enter your Mac password, then click **Open Anyway** once more.
 
 **macOS 13 Ventura and macOS 14 Sonoma**
 
-1. In Applications, **right-click** (or Control-click) **BAKKIS MUSIC SORTER** and choose **Open**.
+1. In Applications, **right-click** (or Control-click) **Music Sorter** and choose **Open**.
 2. Click **Open** in the dialog.
 
 After that the app opens normally with a double-click.
@@ -55,7 +51,7 @@ After that the app opens normally with a double-click.
 **If macOS says the app "is damaged and can't be opened"**, the download was quarantined. Open Terminal and run:
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/BAKKIS MUSIC SORTER.app"
+xattr -dr com.apple.quarantine "/Applications/Music Sorter.app"
 ```
 
 Then open the app again.
@@ -68,11 +64,11 @@ When a new version is out, the app tells you at startup. Click **Update now**: i
 
 ## Getting started
 
-BAKKIS MUSIC SORTER provides two distinct, focused workflows depending on what you are tackling:
+Music Sorter provides two distinct, focused workflows depending on what you are tackling:
 
 | Workflow | Best For | Input Source | File Action | Primary Shortcuts |
 |---|---|---|---|---|
-| **Workflow 1: Local Sorter**<br>*(Start Here)* | Organizing messy folders, downloads, and hard drive archives | Any local folder or drive on your Mac | Moves or copies into sorted folders (`BAKKIS_SORTED`) | • **→** Keep<br>• **←** Archive<br>• **↑** Favorite<br>• **↓** Skip<br>• **1–9** Grid Crates |
+| **Workflow 1: Local Sorter**<br>*(Start Here)* | Organizing messy folders, downloads, and hard drive archives | Any local folder or drive on your Mac | Moves or copies into sorted folders (`SORTED_MUSIC`) | • **→** Keep<br>• **←** Archive<br>• **↑** Favorite<br>• **↓** Skip<br>• **1–9** Grid Crates |
 | **Workflow 2: Promo Reviewer** | Clearing promo backlogs from record labels & PR agencies | Inflyte Promo Box & Trackstack accounts | Direct high-res download to `~/Downloads`<br>*(files never moved)* | • **↑** 5★ Favorite + Comment<br>• **→** 4★ Keep + Comment<br>• **←** Decline / Dismiss<br>• **↓** Next Track / Skip |
 
 ---
@@ -94,15 +90,15 @@ BAKKIS MUSIC SORTER provides two distinct, focused workflows depending on what y
 
 The first time you sort, the app asks whether to **move** or **copy** files:
 - **Move** (default) keeps your hard drive clean and removes empty folders left behind. *(Warning: moving files alters their file path, which will break existing Rekordbox or Serato library links).*
-- **Copy** leaves your originals untouched and writes copies into a separate `BAKKIS_SORTED_COPIES` directory, so you can safely experiment without modifying your primary collection.
+- **Copy** leaves your originals untouched and writes copies into a separate `SORTED_MUSIC_COPIES` directory, so you can safely experiment without modifying your primary collection.
 
 #### Where your files go
 
-Moved tracks go into a `BAKKIS_SORTED` folder inside the folder you chose (copies into `BAKKIS_SORTED_COPIES`):
+Moved tracks go into a `SORTED_MUSIC` folder inside the folder you chose (copies into `SORTED_MUSIC_COPIES`):
 
 ```
 Your Folder/
-└── BAKKIS_SORTED/
+└── SORTED_MUSIC/
     └── Quick Sort/            ← the preset you sort with
         ├── Keep/
         ├── Archive/
@@ -121,24 +117,24 @@ Your Folder/
 DJs receiving dozens of weekly promos across different platforms can clear their entire inbox in minutes without clicking through slow web interfaces:
 
 1. **Connect your accounts**: on the Welcome Hub under *Workflow 2: Promos*, click **Inflyte · Log In** and **Trackstack · Log In**. Authenticate once in the secure WKWebView window; credentials and session tokens are encrypted in your macOS Keychain.
-2. **Configure your feedback**: click **💬 Configure comments & ratings** to customize your rating numbers (e.g. 5★ for favorites, 4★ for keeps) and comment pools. BAKKIS rotates through authentic comments so your promoter replies remain varied and natural.
+2. **Configure your feedback**: click **💬 Configure comments & ratings** to customize your rating numbers (e.g. 5★ for favorites, 4★ for keeps) and comment pools. Music Sorter rotates through authentic comments so your promoter replies remain varied and natural.
 3. **Review with one keystroke**: click **⚡ Review All Promos**.
    - **↑** (Feeling this / Favorite): Submits your 5★ rating + cycles a personal comment, triggers cloud sync, and downloads the full-res file.
    - **→** (Keep / Maybe): Submits 4★ rating + comment, triggers cloud sync, and downloads the track.
    - **←** (Not for me / Decline): Dismisses the promo from your inbox or declines on Trackstack.
    - **↓** (Skip / Next Track): Steps through tracks in multi-track releases.
 4. **Offline flight mode**: traveling without Wi-Fi? Click **✈️ Stash Promos for Travel** to pre-download waveforms and preview audio. Review while offline, and click **Sync Stashed Reviews** once you land.
-5. **Zero file movement on disk**: all promo downloads save cleanly to your native `~/Downloads` folder. BAKKIS never moves or renames promo files; tracking and ratings remain strictly in SQLite (`bakkis.db`).
+5. **Zero file movement on disk**: all promo downloads save cleanly to your native `~/Downloads` folder. Music Sorter never moves or renames promo files; tracking and ratings remain strictly in SQLite (`music_sorter.db`).
 
 ---
 
 ### Example workflow: genre first, then Quick Sort
 
 1. Load your big downloads folder and sort it with **Genre Sort** (grid mode, keys 1–9).
-2. Load one of the genre folders, for example `BAKKIS_SORTED/Genre Sort/Techno`, and sort it with **Quick Sort**.
+2. Load one of the genre folders, for example `SORTED_MUSIC/Genre Sort/Techno`, and sort it with **Quick Sort**.
 3. The result lands right inside that genre folder: `Genre Sort/Techno/Quick Sort/Keep/`. Loading the genre folder again only shows the tracks you have not sorted yet.
 
-Inside `BAKKIS_SORTED_COPIES` the tracks are already copies, so a second pass moves them instead of copying them again. Your originals are never touched.
+Inside `SORTED_MUSIC_COPIES` the tracks are already copies, so a second pass moves them instead of copying them again. Your originals are never touched.
 
 ---
 
@@ -163,7 +159,7 @@ Prefer a calmer screen? Turn off **Settings → Advanced → Colored tiles**: th
 
 ### Presets
 
-A preset is a set of tiles with labels, colors and folder names. Switch between them from the menu in the top bar; each preset gets its own folder in `BAKKIS_SORTED`. The app comes with:
+A preset is a set of tiles with labels, colors and folder names. Switch between them from the menu in the top bar; each preset gets its own folder in `SORTED_MUSIC`. The app comes with:
 
 | Preset | Mode | Tiles |
 |---|---|---|
@@ -203,7 +199,7 @@ Click anywhere on the waveform to jump there.
 
 - **Z** undoes the last action, as many times as you like.
 - The **History** panel (clock icon) lists everything you sorted in the last 90 days that is still in place. Put back single tracks or whole sessions. In copy mode, putting back removes only the copy.
-- A log of every action is kept in `~/Library/Application Support/BAKKIS MUSIC SORTER/journal/`.
+- A log of every action is kept in `~/Library/Application Support/Music Sorter/journal/`.
 
 ### Copy feedback (promo reports and demo replies)
 
@@ -229,7 +225,7 @@ It is on the end screen, in the queue panel (*Copy feedback so far*, for when yo
 
 - **Unplayable tracks** (a broken file, or a format your Mac can't play) are skipped automatically. Undo brings them back.
 - **When a track ends**, it is skipped and the next one plays (or the app stops, see Settings). After three tracks end in a row without you touching anything, the app pauses, so it never empties a whole folder on its own.
-- **Already sorted?** If the same track (title, artist and length) is already somewhere in `BAKKIS_SORTED` or `BAKKIS_SORTED_COPIES`, the card shows *Already in …*.
+- **Already sorted?** If the same track (title, artist and length) is already somewhere in `SORTED_MUSIC` or `SORTED_MUSIC_COPIES`, the card shows *Already in …*.
 - Titles are cleaned up for display (download-site stamps like `myfreemp3.vip`, `%28Original Mix%29`, key/BPM prefixes). Your files and tags are never changed.
 
 ### Hands-free with macOS Voice Control
@@ -238,7 +234,7 @@ Everything in the app works from the keyboard, so macOS **Voice Control** can dr
 
 1. Open **System Settings → Accessibility → Voice Control** and turn it on.
 2. With the app in front, say for example *"Press right arrow"* (Keep), *"Press left arrow"* (Archive) or *"Press Z"* (undo).
-3. For shorter commands, click **Commands…**, then **+**. Set *When I say* to "Keep", *While using* to BAKKIS MUSIC SORTER, and *Perform* to **Press Keyboard Shortcut** → **→**. Do the same for "Archive" (←), "Skip" (↓), "Favorite" (↑) and "Undo" (Z).
+3. For shorter commands, click **Commands…**, then **+**. Set *When I say* to "Keep", *While using* to Music Sorter, and *Perform* to **Press Keyboard Shortcut** → **→**. Do the same for "Archive" (←), "Skip" (↓), "Favorite" (↑) and "Undo" (Z).
 
 Use headphones: with speakers the microphone also hears the music, and vocals can be mistaken for commands. Anything sorted by mistake is one **Z** away from coming back.
 
@@ -246,12 +242,12 @@ Use headphones: with speakers the microphone also hears the music, and vocals ca
 
 ## Responding to music promotion (Inflyte & Trackstack)
 
-DJs receiving dozens of weekly promos across different platforms can clear their entire inbox in minutes instead of hours. BAKKIS connects directly to **Inflyte Promo Box** and **Trackstack**, merging unreviewed mailouts into one fast, unified review flow.
+DJs receiving dozens of weekly promos across different platforms can clear their entire inbox in minutes instead of hours. Music Sorter connects directly to **Inflyte Promo Box** and **Trackstack**, merging unreviewed mailouts into one fast, unified review flow.
 
 ### Connecting your accounts
 
 On the Welcome Hub, you'll find live status indicators for both platforms:
-- **Inflyte**: Click **Inflyte · Log In** once. A secure WKWebView window opens to `inflyteapp.com`; log in as normal. Once authenticated, your session is remembered securely in macOS Keychain encrypted storage (`bakkis.db`), so you stay connected across restarts.
+- **Inflyte**: Click **Inflyte · Log In** once. A secure WKWebView window opens to `inflyteapp.com`; log in as normal. Once authenticated, your session is remembered securely in macOS Keychain encrypted storage (`music_sorter.db`), so you stay connected across restarts.
 - **Trackstack**: Click **Trackstack · Log In**. Sign in once on `trackstack.app`. Your workspace and inbox are discovered automatically.
 
 Click **⚡ Load Promos** to start reviewing!
@@ -276,12 +272,12 @@ Promoters appreciate authentic, varied feedback. Click **💬 Feedback Comments*
 
 ### Cross-campaign duplicate detection
 
-Promoters and PR agencies frequently send the same release under different campaigns or subject lines. BAKKIS generates a canonical track signature (`artist:title`) for every track. If a song was already reviewed in a past campaign, the card displays an **"Already Reviewed: 5/5 on [Promo Name]"** badge so you never waste time re-listening or send conflicting ratings.
+Promoters and PR agencies frequently send the same release under different campaigns or subject lines. Music Sorter generates a canonical track signature (`artist:title`) for every track. If a song was already reviewed in a past campaign, the card displays an **"Already Reviewed: 5/5 on [Promo Name]"** badge so you never waste time re-listening or send conflicting ratings.
 
 ### Offline Stash (flight mode)
 
 Traveling without internet? Click **✈️ Stash Promos for Travel** before heading to the airport.
-- BAKKIS pre-downloads audio previews and cover art to your local cache.
+- Music Sorter pre-downloads audio previews and cover art to your local cache.
 - Review your entire promo queue offline with full keyboard shortcuts and waveforms.
 - When you reconnect to Wi-Fi, click **Sync Stashed Reviews**: all ratings, comments, and decisions are instantly dispatched to Inflyte and Trackstack in the background.
 
@@ -290,7 +286,7 @@ Traveling without internet? Click **✈️ Stash Promos for Travel** before head
 Your local files are sacred:
 - Downloads from Trackstack stream directly into `~/Downloads` (or your chosen download folder) and **stay there permanently**.
 - Inflyte syncs files directly into your connected folder.
-- BAKKIS **never moves, renames, or alters** your downloaded promo files. All review status, duplicate checks, and ratings are tracked 100% inside encrypted SQLite (`bakkis.db`).
+- Music Sorter **never moves, renames, or alters** your downloaded promo files. All review status, duplicate checks, and ratings are tracked 100% inside encrypted SQLite (`music_sorter.db`).
 
 ---
 
@@ -314,8 +310,8 @@ To pair a PS5 controller: hold **Create** and the **PS** button until the light 
 
 These are on by default. Switch them off under **Settings → Advanced → Features** if you don't use them:
 
-- **Playlist export for Rekordbox and Serato**: one M3U8 playlist per sorted folder, written to `_Playlists/` inside `BAKKIS_SORTED` (and `BAKKIS_SORTED_COPIES`). In Rekordbox use *File → Import → Playlist*; in Serato, drag the files onto the crate list.
-- **Discover** (press **L** or choose *Discover* in the top bar): listen through your sorted folders and/or the unsorted tracks without sorting anything, as full tracks or as 30–90 second snippets from the middle of each track with a crossfade. **→ / ←** next and previous, **↑** or **F** hearts a track (press again to remove the heart). Your hearted list is kept until you use it: copy the tracks into a folder in `BAKKIS_SORTED_COPIES/Discover/` (the originals stay where they are) or export it as a playlist. Nothing is moved while you listen.
+- **Playlist export for Rekordbox and Serato**: one M3U8 playlist per sorted folder, written to `_Playlists/` inside `SORTED_MUSIC` (and `SORTED_MUSIC_COPIES`). In Rekordbox use *File → Import → Playlist*; in Serato, drag the files onto the crate list.
+- **Discover** (press **L** or choose *Discover* in the top bar): listen through your sorted folders and/or the unsorted tracks without sorting anything, as full tracks or as 30–90 second snippets from the middle of each track with a crossfade. **→ / ←** next and previous, **↑** or **F** hearts a track (press again to remove the heart). Your hearted list is kept until you use it: copy the tracks into a folder in `SORTED_MUSIC_COPIES/Discover/` (the originals stay where they are) or export it as a playlist. Nothing is moved while you listen.
 - **Filter the queue by BPM and key**: show only, for example, 120–124 BPM in 8A (optionally with harmonically compatible keys), ordered by BPM or key. Other tracks are set aside, not moved, and come back when you clear the filter. Keys are read as Camelot (8A), musical (Am) or Open Key (1m).
 
 ---
@@ -324,14 +320,14 @@ These are on by default. Switch them off under **Settings → Advanced → Featu
 
 - The app works entirely on your Mac. It never uploads your music, file names or listening data.
 - The only network request is an optional check for a new version on GitHub at startup (Settings → Advanced → Startup → *Check for new versions*). Nothing is downloaded unless you click **Update now**.
-- Links (Follow BAKKIS, Support, Report a problem) open in your browser or mail app.
+- Links (Credits, Report a problem) open in your browser or mail app.
 
 ## Settings and uninstalling
 
 Settings, presets, history and waveform cache are stored in:
 
 ```
-~/Library/Application Support/BAKKIS MUSIC SORTER/
+~/Library/Application Support/Music Sorter/
 ```
 
 To uninstall, delete the app from Applications and, if you like, that folder. Your sorted music stays where it is.
@@ -347,28 +343,22 @@ To uninstall, delete the app from Applications and, if you like, that folder. Yo
 
 ---
 
-## Contact and support
+## Credits & Thanks
 
-- E-mail: [bakkis@bakkis.com](mailto:bakkis@bakkis.com)
-- If the app saves you time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/bakkis) ☕
+**Music Sorter** was originally created as **BAKKIS MUSIC SORTER** by **[BAKKIS](https://bakkis.com)**. Special thanks to BAKKIS for designing, building, and open-sourcing the original project!
 
-**Follow BAKKIS**
-
-- Website: [bakkis.com](https://bakkis.com)
-- Instagram: [@bakkismusic](https://www.instagram.com/bakkismusic/)
-- All streaming links: [songshare.com/artist/z7iy15wo](https://songshare.com/artist/z7iy15wo)
+- Original Creator: [bakkis.com](https://bakkis.com)
+- Support BAKKIS: [Ko-fi](https://ko-fi.com/bakkis) ☕
 
 ---
 
 ## Disclaimer
 
-BAKKIS MUSIC SORTER moves or copies the files you tell it to. It is careful by design: no track is ever deleted (only source folders that became empty), existing files are never overwritten, and every action can be undone. Still, it is free software provided **as is, without warranty of any kind** (see the [license](LICENSE)). You use it at your own risk; keep a backup of music you care about.
+Music Sorter moves or copies the files you tell it to. It is careful by design: no track is ever deleted (only source folders that became empty), existing files are never overwritten, and every action can be undone. Still, it is free software provided **as is, without warranty of any kind** (see the [license](LICENSE)). You use it at your own risk; keep a backup of music you care about.
 
 ## License
 
 The code is free and open source under the [MIT License](LICENSE).
-
-The **BAKKIS** name and logo are not covered by the license and may not be used in other projects or derived apps without permission.
 
 ---
 
@@ -386,7 +376,7 @@ python3 -m venv .venv
 
 Or double-click `Start BAKKIS v2.command` (it quits a running copy and starts the newest code).
 
-Set `BAKKIS_DEBUG=1` to enable the Web Inspector. Set `BAKKIS_CONFIG_DIR=/some/folder` to use a separate settings folder, for example for testing.
+Set `MUSIC_SORTER_DEBUG=1` to enable the Web Inspector. Set `MUSIC_SORTER_CONFIG_DIR=/some/folder` to use a separate settings folder, for example for testing.
 
 **Browser dev mode** (UI work without the app window):
 
@@ -410,7 +400,7 @@ The tests only use temporary folders. Never point tests or dev mode at a music f
 bakkis_sorter/
   promos/        Inflyte & Trackstack bridges, tRPC client, offline stash, multi-track session
   session/       local queue, sort/skip/undo, worker, copy index, journal
-  storage/       macOS Keychain AES-256 SQLite database (bakkis.db), reviews, signatures, peaks
+  storage/       macOS Keychain AES-256 SQLite database (music_sorter.db), reviews, signatures, peaks
   metadata/      ID3 tags, cover downsampler, ByteBoundedLRU, content hashes
   config/        settings, presets, coercions, atomic persistence
   backend/       API mixins (promos, library, settings, diagnostics)
