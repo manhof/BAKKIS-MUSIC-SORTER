@@ -181,7 +181,7 @@ def test_promo_caught_up_and_history_drawer() -> None:
     """Verify promo caught-up empty state and history drawer markup & controllers."""
     import bakkis_sorter
 
-    assert bakkis_sorter.__version__ == "3.1.1"
+    assert bakkis_sorter.__version__ == "3.1.2"
 
     html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
     assert 'id="promo-caught-up"' in html
@@ -281,6 +281,12 @@ def test_music_sorter_rebrand_and_credits() -> None:
     app_js = (WEB_DIR / "app.js").read_text(encoding="utf-8")
     assert "Sorted with Music Sorter" in app_js
     assert "Follow BAKKIS on" not in app_js
+    assert "renderVersionBadges()" in app_js
+
+    assert 'id="brand-version"' in html
+    assert 'id="hero-version"' in html
+    css = read_full_css()
+    assert ".version-pill" in css
 
 
 

@@ -10,6 +10,7 @@
 @media (max-width: 768px) {
   .top-progress { display: none; }
   .brand-sub { display: none; }
+  .brand-version { display: none; }
   .screen-player { padding: 12px 12px; gap: 10px; }
   .card { padding: 12px; gap: 14px; }
   .cover { width: 80px; height: 80px; }

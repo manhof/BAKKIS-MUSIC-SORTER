@@ -550,6 +550,14 @@ export function applySession(snap) {
   scheduleUpcomingWarmup(snap);
 }
 
+export function renderVersionBadges() {
+  const label = S.version ? `v${S.version}` : "";
+  for (const id of ["brand-version", "hero-version"]) {
+    const node = $(id);
+    if (node) node.textContent = label;
+  }
+}
+
 export async function refreshState() {
   const st = await api("state");
   S.settings = st.settings;
@@ -558,6 +566,7 @@ export async function refreshState() {
   S.version = st.version;
   S.defaultFolderExists = st.default_folder_exists;
   S.home = st.home;
+  renderVersionBadges();
   applySession(st.session);
   return st;
 }

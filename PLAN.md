@@ -1,6 +1,6 @@
 # BAKKIS MUSIC SORTER v2 — rebuild plan
 
-Status: v3.1.1 patch update implemented on `manhof-3.x-update` (Trackstack session-expiry detection, JWT `exp` check, HTTP 401/403 invalidation, non-silent `"all"`-mode warning toast with one-click Sign In, and `app_logs` error logging).
+Status: v3.1.2 patch update implemented on `manhof-3.x-update` (Live version pill badge on the Welcome Hub and top bar for quick build verification).
 
 ## Goal
 
@@ -41,6 +41,7 @@ Rebuild and evolve the app with a modern UI (pywebview + HTML/CSS/JS) that is **
 | Version 3.0.4 | Patch Update (`__version__ = "3.0.4"`). Unified promo card breadcrumb root label from `"Inflyte Promo Box"` to `"Promos"` across Inflyte and Trackstack releases, updated done-screen fallback checks, and disabled saving `"Promos"` as a local default folder in Settings. |
 | Version 3.1.0 | Minor Update (`__version__ = "3.1.0"`). Rebranded to **Music Sorter**, renamed default sorted output folders to `SORTED_MUSIC` / `SORTED_MUSIC_COPIES` (with backwards-compatible detection for legacy `BAKKIS_SORTED*`), migrated runtime config dir (`~/Library/Application Support/Music Sorter`), SQLite DB (`music_sorter.db`), and macOS Keychain/bundle ID (`com.musicsorter.app`), and added a dedicated Credits & Thanks section honoring BAKKIS in Settings → About and README. |
 | Version 3.1.1 | Patch Update (`__version__ = "3.1.1"`). Fixed silent Trackstack session expiration: added JWT `exp` validation, live WebView auth truthiness, HTTP 401/403 & tRPC `UNAUTHORIZED` disconnection (`TrackstackAuthExpiredError`), `app_logs` logging for promo load errors, and an amber `Trackstack · Re-sign in` pill + one-click Sign In warning toast in `"all"` mode. |
+| Version 3.1.2 | Patch Update (`__version__ = "3.1.2"`). Added live `vX.Y.Z` version pill badges next to **MUSIC SORTER** on the Welcome Hub hero and top bar (auto-hidden on narrow viewports) populated dynamically from `S.version`. |
 | Contact | `bakkis@bakkis.com` in README, at the bottom of Settings (version + Contact), and a "Report a problem" button (prefilled e-mail with app + macOS version). |
 
 ## Problems found in v1 (fix or avoid in v2)
