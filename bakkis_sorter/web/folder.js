@@ -54,17 +54,31 @@ export function renderAuthIndicators(auth) {
   S.auth = auth;
   const infConn = !!(auth.inflyte && auth.inflyte.connected);
   const tsConn = !!(auth.trackstack && auth.trackstack.connected);
+  const tsExpired = !!(auth.trackstack && auth.trackstack.expired && !tsConn);
   for (const id of ["dot-main-inflyte", "dot-top-inflyte"]) {
     const d = $(id);
     if (d) d.classList.toggle("connected", infConn);
   }
   for (const id of ["dot-main-trackstack", "dot-top-trackstack"]) {
     const d = $(id);
-    if (d) d.classList.toggle("connected", tsConn);
+    if (d) {
+      d.classList.toggle("connected", tsConn);
+      d.classList.toggle("expired", tsExpired);
+    }
+  }
+  for (const id of ["btn-login-trackstack", "btn-top-login-trackstack"]) {
+    const b = $(id);
+    if (b) b.classList.toggle("auth-expired", tsExpired);
   }
   if ($("lbl-main-inflyte")) $("lbl-main-inflyte").textContent = infConn ? "Inflyte · Connected" : "Inflyte · Log In";
   if ($("lbl-main-trackstack"))
-    $("lbl-main-trackstack").textContent = tsConn ? "Trackstack · Connected" : "Trackstack · Log In";
+    $("lbl-main-trackstack").textContent = tsConn
+      ? "Trackstack · Connected"
+      : tsExpired
+      ? "Trackstack · Re-sign in"
+      : "Trackstack · Log In";
+  if ($("lbl-top-trackstack"))
+    $("lbl-top-trackstack").textContent = tsConn ? "Trackstack" : tsExpired ? "Trackstack · Re-sign in" : "Trackstack · Log In";
   if ($("btn-top-login-inflyte"))
     $("btn-top-login-inflyte").title = infConn
       ? "Inflyte Connected (click to view window)"
@@ -72,6 +86,8 @@ export function renderAuthIndicators(auth) {
   if ($("btn-top-login-trackstack"))
     $("btn-top-login-trackstack").title = tsConn
       ? "Trackstack Connected (click to view window)"
+      : tsExpired
+      ? "Trackstack session expired — click to sign in again"
       : "Click to log into Trackstack";
 }
 

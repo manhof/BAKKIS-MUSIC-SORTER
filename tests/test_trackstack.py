@@ -360,3 +360,103 @@ def test_trackstack_open_login_window_and_auth_watcher(tmp_path: Path) -> None:
     store.close()
 
 
+def test_trackstack_401_marks_disconnected_and_raises_auth_expired(tmp_path: Path):
+    """HTTP 401/403 or tRPC UNAUTHORIZED clears _is_connected, sets expired=True, and raises TrackstackAuthExpiredError."""
+    from bakkis_sorter.promos.trackstack.bridge import TrackstackAuthExpiredError, TrackstackBridge
+
+    store = EncryptedStorage(db_path=tmp_path / "test_ts_401.db", master_key=b"A" * 32)
+    store.put_kv("trackstack_context", {"workspace_id": "ws-1", "inbox_id": "inbox-1"})
+    bridge = TrackstackBridge(storage=store)
+    assert bridge.check_auth_status()["connected"] is True
+
+    bridge._eval_js = lambda js, timeout=20.0, visible=False: {"status": 401, "data": {"error": {"message": "UNAUTHORIZED"}}}  # type: ignore[method-assign]
+    with pytest.raises(TrackstackAuthExpiredError):
+        bridge._trpc_request("GET", "submissions.listPendingQueueTracks", {"inboxId": "inbox-1"})
+
+    st = bridge.check_auth_status()
+    assert st["connected"] is False
+    assert st["expired"] is True
+    store.close()
+
+
+def test_trackstack_check_auth_status_trusts_live_webview_logged_out(tmp_path: Path):
+    """When the WebView is open on /login or has an expired token, check_auth_status must not stay stuck connected=True."""
+    from bakkis_sorter.promos.trackstack.bridge import TrackstackBridge
+
+    store = EncryptedStorage(db_path=tmp_path / "test_ts_live.db", master_key=b"B" * 32)
+    store.put_kv("trackstack_context", {"workspace_id": "ws-1", "inbox_id": "inbox-1"})
+    bridge = TrackstackBridge(storage=store)
+    bridge._win = object()  # simulate open WebView
+    bridge._eval_js = lambda js, timeout=3.0, visible=False: {  # type: ignore[method-assign]
+        "href": "https://my.trackstack.app/login",
+        "isLogin": True,
+        "hasAuth": False,
+        "tokenExpired": True,
+        "ready": False,
+    }
+    st = bridge.check_auth_status()
+    assert st["connected"] is False
+    assert st["expired"] is True
+    store.close()
+
+
+def test_backend_all_mode_surfaces_trackstack_auth_expired_notice(tmp_path: Path, monkeypatch):
+    """In 'all' mode, TrackstackAuthExpiredError must not be silently swallowed — it emits a warning notice."""
+    import time
+    from bakkis_sorter.api import AppBackend
+    from bakkis_sorter.promos.trackstack.bridge import TrackstackAuthExpiredError
+
+    monkeypatch.setenv("MUSIC_SORTER_CONFIG_DIR", str(tmp_path / "cfg"))
+    backend = AppBackend()
+    try:
+        inf_promo = InflytePromo(
+            release_id=777,
+            name="Working Inflyte Release",
+            sender_label="Test Label",
+            release_date="2026-12-08",
+            thumbnail_url="",
+            full_image_url="",
+            summary="",
+            tracks=[
+                InflyteTrack(
+                    id="inflyte_777_1",
+                    release_id=777,
+                    inflyte_track_id=77701,
+                    name="Track 1",
+                    artist_name="Artist",
+                    duration=240.0,
+                    track_index=0,
+                    track_total=1,
+                    source="inflyte",
+                )
+            ],
+            source="inflyte",
+        )
+        backend.inflyte_bridge.check_auth_status = lambda: {"connected": True, "window_open": False}  # type: ignore[method-assign]
+        backend.inflyte_bridge.fetch_initial_promos = lambda on_status=None: ([inf_promo], [])  # type: ignore[method-assign]
+        backend.trackstack_bridge.check_auth_status = lambda: {"connected": True, "window_open": False}  # type: ignore[method-assign]
+
+        def fail_ts(on_status=None):
+            raise TrackstackAuthExpiredError("Trackstack session expired — please sign in again.")
+
+        backend.trackstack_bridge.fetch_pending_promos = fail_ts  # type: ignore[method-assign]
+        backend.api_load_inflyte(source="all")
+
+        deadline = time.time() + 5.0
+        notices = []
+        while time.time() < deadline:
+            if backend.session is not None:
+                notices = backend.session.notices_since(0)
+                if any("Trackstack session expired" in n["message"] for n in notices):
+                    break
+            time.sleep(0.05)
+
+        assert any(
+            n["level"] == "warning" and "Trackstack session expired" in n["message"]
+            for n in notices
+        )
+    finally:
+        backend.close()
+
+
+

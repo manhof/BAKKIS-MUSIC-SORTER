@@ -113,8 +113,25 @@ _INTERCEPTOR_JS = """
     } catch (_) {}
 
     const activeToken = cookieToken || cognitoToken || (window.__bakkis_ts.headers && window.__bakkis_ts.headers['authorization']) || null;
-    if (activeToken && window.__bakkis_ts.headers) {
+    const isJwtExpired = (tok) => {
+        if (!tok || typeof tok !== 'string') return false;
+        const raw = tok.replace(/^Bearer\\s+/i, '').trim();
+        const parts = raw.split('.');
+        if (parts.length !== 3) return false;
+        try {
+            const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+            const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+            const payload = JSON.parse(atob(b64 + pad));
+            return Boolean(payload && typeof payload.exp === 'number' && (Date.now() / 1000) >= (payload.exp - 30));
+        } catch (_) {
+            return false;
+        }
+    };
+    const tokenExpired = Boolean(activeToken && isJwtExpired(activeToken));
+    if (activeToken && !tokenExpired && window.__bakkis_ts.headers) {
         window.__bakkis_ts.headers['authorization'] = activeToken;
+    } else if (tokenExpired && window.__bakkis_ts.headers) {
+        delete window.__bakkis_ts.headers['authorization'];
     }
     const resolvedWsId = window.__bakkis_ts.workspaceId || lsWorkspaceId || null;
     if (resolvedWsId) {
@@ -123,11 +140,12 @@ _INTERCEPTOR_JS = """
 
     const href = String(location.href || '');
     const isLogin = href.includes('/auth/') || href.includes('/login') || href.includes('/signin') || href.includes('/onboarding');
-    const hasAuth = Boolean(activeToken);
+    const hasAuth = Boolean(activeToken && !tokenExpired);
     return {
         href,
         isLogin,
         hasAuth,
+        tokenExpired,
         ready: !isLogin && href.includes('trackstack.app') && hasAuth,
         apiBaseUrl: window.__bakkis_ts.apiBaseUrl,
         workspaceId: resolvedWsId,

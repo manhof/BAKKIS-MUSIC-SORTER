@@ -567,10 +567,21 @@ export async function pollNotices() {
   try {
     const list = await api("notices", { since: S.noticeSeq });
     let needRefresh = false;
+    let needAuthRefresh = false;
     for (const n of list) {
       S.noticeSeq = Math.max(S.noticeSeq, n.seq);
-      toast(n.message, { level: n.level === "error" ? "error" : n.level === "warning" ? "warning" : "info" });
+      const isTsAuth = /trackstack/i.test(n.message || "") && /(expired|sign in|401|403|unauth)/i.test(n.message || "");
+      const opts = { level: n.level === "error" ? "error" : n.level === "warning" ? "warning" : "info" };
+      if (isTsAuth) {
+        opts.ms = 12000;
+        opts.action = { label: "Sign In", fn: () => loginTrackstack() };
+        needAuthRefresh = true;
+      }
+      toast(n.message, opts);
       if (n.level === "error") needRefresh = true;
+    }
+    if (needAuthRefresh) {
+      refreshAuthStatus();
     }
     if (needRefresh) {
       await refreshState();
@@ -583,8 +594,14 @@ export async function poll() {
   try {
     if (S.scan && S.scan.status === "scanning") {
       const st = await refreshState();
-      if (st.scan.status === "ready") refreshCountsSoon(0);
-      if (st.scan.status === "error") toast(`Scan failed: ${st.scan.error}`, { level: "error" });
+      if (st.scan.status === "ready") {
+        refreshCountsSoon(0);
+        if (S.session && S.session.is_inflyte) refreshAuthStatus();
+      }
+      if (st.scan.status === "error") {
+        toast(`Scan failed: ${st.scan.error}`, { level: "error" });
+        refreshAuthStatus();
+      }
     } else {
       await pollNotices();
     }

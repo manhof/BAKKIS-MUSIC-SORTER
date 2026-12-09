@@ -36,6 +36,10 @@ from .downloader import (
 logger = get_logger("trackstack")
 
 
+class TrackstackAuthExpiredError(SessionError):
+    """Raised when Trackstack rejects a request with HTTP 401/403 or an expired JWT."""
+
+
 class TrackstackBridge(BaseWebViewBridge):
     """Communicates with ``https://my.trackstack.app`` and its tRPC API via an authenticated WKWebView."""
 
@@ -59,6 +63,13 @@ class TrackstackBridge(BaseWebViewBridge):
         self.user_id: Optional[str] = cached_ctx.get("user_id")
         self.downloaded_stack_id: Optional[str] = cached_ctx.get("downloaded_stack_id")
         self._is_connected: bool = bool(self.workspace_id and self.inbox_id)
+        self._auth_expired: bool = False
+
+    def _mark_auth_expired(self, reason: str = "") -> None:
+        with self._lock:
+            self._is_connected = False
+            self._auth_expired = True
+        logger.warning("Trackstack session expired%s", f": {reason}" if reason else "")
 
     def _save_context(self) -> None:
         self.storage.put_kv(
@@ -90,6 +101,10 @@ class TrackstackBridge(BaseWebViewBridge):
             changed = True
         if st.get("ready"):
             self._is_connected = True
+            self._auth_expired = False
+        elif st.get("isLogin") or st.get("tokenExpired"):
+            self._is_connected = False
+            self._auth_expired = True
         if changed:
             self._save_context()
 
@@ -99,17 +114,22 @@ class TrackstackBridge(BaseWebViewBridge):
             win = self._win
         if win is None:
             return TrackstackAuthState(
-                connected=bool(self._is_connected or (self.workspace_id and self.inbox_id)),
+                connected=bool(self._is_connected and not self._auth_expired),
                 window_open=False,
                 workspace_id=self.workspace_id,
                 inbox_id=self.inbox_id,
                 user_id=self.user_id,
                 api_base_url=self.api_base_url,
+                expired=self._auth_expired,
             ).to_dict()
         try:
             st = self._eval_js(_INTERCEPTOR_JS, timeout=3.0, visible=False) or {}
             self._sync_state_from_js(st)
             ready = bool(st.get("ready"))
+            if not ready and (st.get("isLogin") or st.get("tokenExpired") or not st.get("hasAuth")):
+                self._is_connected = False
+                if st.get("isLogin") or st.get("tokenExpired"):
+                    self._auth_expired = True
             if ready and self._login_window_shown:
                 try:
                     self._login_window_shown = False
@@ -117,22 +137,24 @@ class TrackstackBridge(BaseWebViewBridge):
                 except (AttributeError, RuntimeError) as hide_err:
                     logger.debug("Could not hide Trackstack login window: %s", hide_err)
             return TrackstackAuthState(
-                connected=ready or self._is_connected,
+                connected=ready,
                 window_open=True,
                 workspace_id=self.workspace_id,
                 inbox_id=self.inbox_id,
                 user_id=self.user_id,
                 api_base_url=self.api_base_url,
+                expired=self._auth_expired,
             ).to_dict()
         except (SessionError, TimeoutError) as exc:
             logger.debug("Trackstack auth status check timed out or window inactive: %s", exc)
             return TrackstackAuthState(
-                connected=self._is_connected,
+                connected=bool(self._is_connected and not self._auth_expired),
                 window_open=False,
                 workspace_id=self.workspace_id,
                 inbox_id=self.inbox_id,
                 user_id=self.user_id,
                 api_base_url=self.api_base_url,
+                expired=self._auth_expired,
             ).to_dict()
 
     def open_login_window(self) -> dict:
@@ -210,6 +232,11 @@ class TrackstackBridge(BaseWebViewBridge):
             )
             res = self._eval_async_js(async_js, sync_fallback=sync_js, timeout=20.0) or {}
             status = int(res.get("status") or 0)
+            if status in (401, 403):
+                self._mark_auth_expired(f"HTTP {status} on {method} /{procedure}")
+                raise TrackstackAuthExpiredError(
+                    f"Trackstack session expired (HTTP {status}) — please sign in again."
+                )
             if status in (429, 502, 503, 504):
                 raise RateLimitError(
                     f"Trackstack HTTP {status} on {method} /{procedure}",
@@ -219,6 +246,18 @@ class TrackstackBridge(BaseWebViewBridge):
             if status < 200 or status >= 300:
                 raise SessionError(f"Trackstack HTTP {status} on {method} /{procedure}")
             body = res.get("data")
+            if isinstance(body, dict) and isinstance(body.get("error"), dict):
+                err_data = body["error"].get("data")
+                err_code = str(
+                    (err_data.get("code") if isinstance(err_data, dict) else None)
+                    or body["error"].get("message")
+                    or ""
+                ).upper()
+                if "UNAUTHORIZED" in err_code:
+                    self._mark_auth_expired(f"tRPC UNAUTHORIZED on {method} /{procedure}")
+                    raise TrackstackAuthExpiredError(
+                        "Trackstack session expired — please sign in again."
+                    )
             if isinstance(body, dict) and "result" in body and isinstance(body["result"], dict):
                 return body["result"].get("data")
             return body
@@ -242,6 +281,8 @@ class TrackstackBridge(BaseWebViewBridge):
                         ws0 = user_data["workspaces"][0]
                         if isinstance(ws0, dict) and ws0.get("id"):
                             self.workspace_id = str(ws0["id"])
+            except TrackstackAuthExpiredError:
+                raise
             except (SessionError, RateLimitError) as exc:
                 logger.debug("Non-fatal: auth.getUser failed during context discovery: %s", exc)
 
@@ -252,6 +293,8 @@ class TrackstackBridge(BaseWebViewBridge):
                     inboxes = ws_data.get("inboxes")
                     if isinstance(inboxes, list) and inboxes and isinstance(inboxes[0], dict) and inboxes[0].get("id"):
                         self.inbox_id = str(inboxes[0]["id"])
+            except TrackstackAuthExpiredError:
+                raise
             except (SessionError, RateLimitError) as exc:
                 logger.debug("Non-fatal: workspace.getWorkspace failed during context discovery: %s", exc)
 
@@ -260,6 +303,8 @@ class TrackstackBridge(BaseWebViewBridge):
                 inbox_data = self._trpc_request("GET", "inbox.getInbox", None)
                 if isinstance(inbox_data, dict) and inbox_data.get("id"):
                     self.inbox_id = str(inbox_data["id"])
+            except TrackstackAuthExpiredError:
+                raise
             except (SessionError, RateLimitError) as exc:
                 logger.debug("Non-fatal: inbox.getInbox failed during context discovery: %s", exc)
 

@@ -51,6 +51,7 @@ class TrackstackAuthState:
     inbox_id: Optional[str] = None
     user_id: Optional[str] = None
     api_base_url: Optional[str] = None
+    expired: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

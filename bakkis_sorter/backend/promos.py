@@ -6,7 +6,11 @@ import threading
 from typing import TYPE_CHECKING, Any, Callable, Optional
 
 from .. import inflyte
+from ..logger import get_logger
+from ..promos.trackstack.bridge import TrackstackAuthExpiredError
 from ..server import ApiError
+
+logger = get_logger("promos")
 
 if TYPE_CHECKING:
     from ..config import PresetStore
@@ -238,6 +242,7 @@ class PromoApiMixin:
                         if ts_promos and not self._closed:
                             add_promos(ts_promos)
                     except Exception as exc:
+                        logger.warning("Trackstack promo load failed: %s", exc)
                         ts_error = exc
 
                 def load_inflyte_source() -> None:
@@ -266,6 +271,7 @@ class PromoApiMixin:
                                 continue
                             add_promos([p])
                     except Exception as exc:
+                        logger.warning("Inflyte promo load failed: %s", exc)
                         inf_error = exc
 
                 source_threads: list[threading.Thread] = []
@@ -295,7 +301,17 @@ class PromoApiMixin:
                     active_session.notify("warning", f"Inflyte load error: {inf_error}")
 
                 if active_session is None and not self._closed:
-                    ensure_session_started([], None)
+                    active_session = ensure_session_started([], None)
+
+                if ts_error is not None and active_session is not None:
+                    if isinstance(ts_error, TrackstackAuthExpiredError):
+                        active_session.notify(
+                            "warning",
+                            "Trackstack session expired — click Trackstack to sign in again",
+                        )
+                    else:
+                        active_session.notify("warning", f"Trackstack load error: {ts_error}")
+                    self._changed()
             except Exception as exc:
                 with self.lock:
                     self.scan.update(status="error", error=str(exc), message=None)

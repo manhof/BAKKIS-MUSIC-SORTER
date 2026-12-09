@@ -196,5 +196,7 @@ body.is-empty .count { visibility: hidden; }
 .auth-pill, .auth-chip { display: inline-flex; align-items: center; gap: 8px; }
 .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #5b6068; box-shadow: 0 0 0 1px rgba(255,255,255,0.12); flex: 0 0 8px; transition: background 0.2s ease, box-shadow 0.2s ease; }
 .status-dot.connected { background: #00D6B4; box-shadow: 0 0 8px rgba(0, 214, 180, 0.75); }
+.status-dot.expired { background: #ffaa2b; box-shadow: 0 0 8px rgba(255, 170, 43, 0.7); }
+.auth-expired { border-color: rgba(255, 170, 43, 0.65) !important; color: #ffbe55 !important; }
 .chip.chip-inflyte { background: rgba(24, 160, 251, 0.16); color: #5bc0ff; border: 1px solid rgba(24, 160, 251, 0.35); }
 .chip.chip-trackstack { background: rgba(124, 92, 255, 0.18); color: #b5a3ff; border: 1px solid rgba(124, 92, 255, 0.4); }
