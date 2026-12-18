@@ -71,7 +71,7 @@ class SessionStashMixin:
             if t.cached_audio_path and t.cached_audio_path.is_file() and t.cached_audio_path.stat().st_size > 0:
                 self._mark_cur_ready_if_current(t.id)
                 return t.cached_audio_path
-            ext = ".aac" if t.source == "trackstack" else ".mp3"
+            ext = ".m4a" if t.source == "belter" else (".aac" if t.source == "trackstack" else ".mp3")
             dest = cache_dir() / f"track_{t.source}_{t.inflyte_track_id}{ext}"
             if dest.is_file() and dest.stat().st_size > 0:
                 t.cached_audio_path = dest

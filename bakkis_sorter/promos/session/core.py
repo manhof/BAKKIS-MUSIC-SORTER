@@ -42,6 +42,7 @@ class SessionCoreMixin:
         *,
         bridge: Any,
         trackstack_bridge: Optional[Any] = None,
+        belter_bridge: Optional[Any] = None,
         storage: Optional[EncryptedStorage] = None,
         presets: Any,
         settings: Callable[[], dict],
@@ -52,6 +53,7 @@ class SessionCoreMixin:
         self.music_root = Path(INFLYTE_PROMOS_URL)
         self.bridge = bridge
         self.trackstack_bridge = trackstack_bridge
+        self.belter_bridge = belter_bridge
         self.storage = storage or getattr(bridge, "storage", None) or get_storage()
         self.presets = presets
         self._settings = settings
@@ -78,7 +80,7 @@ class SessionCoreMixin:
         self.started_at = time.time()
         self.session_id = f"promos-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
         self._audio_locks: dict[str, threading.Lock] = {}
-        self._played_sent: set[int] = set()
+        self._played_sent: set[tuple[str, int]] = set()
         self._prefetch_queue: queue.PriorityQueue[tuple[tuple[int, int, int, int], Optional[str]]] = (
             queue.PriorityQueue()
         )
@@ -212,10 +214,11 @@ class SessionCoreMixin:
         return path
 
     def _mark_played_async(self, t: InflyteTrack) -> None:
+        play_key = (t.source, t.inflyte_track_id)
         with self.lock:
-            if t.inflyte_track_id in self._played_sent:
+            if play_key in self._played_sent:
                 return
-            self._played_sent.add(t.inflyte_track_id)
+            self._played_sent.add(play_key)
         threading.Thread(
             target=lambda: self._safe_mark_played(t),
             daemon=True,
@@ -225,6 +228,8 @@ class SessionCoreMixin:
         try:
             if t.source == "trackstack" and self.trackstack_bridge is not None and t.submission_track_id:
                 self.trackstack_bridge.mark_track_played(t.submission_track_id)
+            elif t.source == "belter" and self.belter_bridge is not None and t.inflyte_track_id:
+                self.belter_bridge.mark_track_played(t.inflyte_track_id)
             elif self.bridge is not None:
                 self.bridge.mark_track_played(t.release_id, t.inflyte_track_id)
         except (SessionError, RateLimitError) as exc:

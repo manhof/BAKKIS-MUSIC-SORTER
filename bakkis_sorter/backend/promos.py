@@ -7,12 +7,14 @@ from typing import TYPE_CHECKING, Any, Callable, Optional
 
 from .. import inflyte
 from ..logger import get_logger
+from ..promos.belter.bridge import BelterAuthExpiredError
 from ..promos.trackstack.bridge import TrackstackAuthExpiredError
 from ..server import ApiError
 
 logger = get_logger("promos")
 
 if TYPE_CHECKING:
+    from ..belter import BelterBridge
     from ..config import PresetStore
     from ..duplicates import DuplicateIndex
     from ..library import ScanJob
@@ -22,7 +24,7 @@ if TYPE_CHECKING:
 
 
 class PromoApiMixin:
-    """API methods for Inflyte & Trackstack promo ingestion and offline stashing."""
+    """API methods for Inflyte, Trackstack, & Belter promo ingestion and offline stashing."""
 
     if TYPE_CHECKING:
         lock: threading.RLock
@@ -33,6 +35,7 @@ class PromoApiMixin:
         storage: EncryptedStorage
         inflyte_bridge: inflyte.InflyteBridge
         trackstack_bridge: TrackstackBridge
+        belter_bridge: BelterBridge
         comment_pool: inflyte.CommentPool
         _scan_job: Optional[ScanJob]
         _closed: bool
@@ -120,12 +123,14 @@ class PromoApiMixin:
         }
 
     def api_auth_status(self) -> dict:
-        """Return live connection status for both Inflyte and Trackstack without opening windows."""
+        """Return live connection status for Inflyte, Trackstack, and Belter without opening windows."""
         inf_st = self.inflyte_bridge.check_auth_status()
         ts_st = self.trackstack_bridge.check_auth_status()
+        belter_st = self.belter_bridge.check_auth_status()
         return {
             "inflyte": inf_st,
             "trackstack": ts_st,
+            "belter": belter_st,
         }
 
     def api_login_inflyte(self) -> dict:
@@ -136,6 +141,11 @@ class PromoApiMixin:
     def api_login_trackstack(self) -> dict:
         """Open or focus the Trackstack login window and return current auth status."""
         self.trackstack_bridge.open_login_window()
+        return self.api_auth_status()
+
+    def api_login_belter(self) -> dict:
+        """Open or focus the Belter Promo login window and return current auth status."""
+        self.belter_bridge.open_login_window()
         return self.api_auth_status()
 
     def api_load_promos(self, source: str = "all") -> dict:
@@ -157,7 +167,11 @@ class PromoApiMixin:
             root_title = (
                 "Trackstack Promos"
                 if src_mode == "trackstack"
-                else ("Inflyte Promo Box" if src_mode == "inflyte" else "All Promos (Inflyte + Trackstack)")
+                else (
+                    "Belter Promos"
+                    if src_mode == "belter"
+                    else ("Inflyte Promo Box" if src_mode == "inflyte" else "All Promos")
+                )
             )
             self.scan = {
                 "status": "scanning",
@@ -191,6 +205,7 @@ class PromoApiMixin:
                     initial_list,
                     bridge=self.inflyte_bridge,
                     trackstack_bridge=self.trackstack_bridge,
+                    belter_bridge=self.belter_bridge,
                     storage=self.storage,
                     presets=self.presets,
                     settings=self._get_settings,
@@ -217,15 +232,23 @@ class PromoApiMixin:
                 active_session: Optional[inflyte.InflyteSession] = None
                 inf_status = self.inflyte_bridge.check_auth_status()
                 ts_status = self.trackstack_bridge.check_auth_status()
+                belter_status = self.belter_bridge.check_auth_status()
 
                 if src_mode == "inflyte":
-                    want_inflyte, want_trackstack = True, False
+                    want_inflyte, want_trackstack, want_belter = True, False, False
                 elif src_mode == "trackstack":
-                    want_inflyte, want_trackstack = False, True
+                    want_inflyte, want_trackstack, want_belter = False, True, False
+                elif src_mode == "belter":
+                    want_inflyte, want_trackstack, want_belter = False, False, True
                 else:
-                    both_disconnected = not inf_status.get("connected") and not ts_status.get("connected")
-                    want_inflyte = bool(inf_status.get("connected") or inf_status.get("window_open") or both_disconnected)
+                    none_connected = (
+                        not inf_status.get("connected")
+                        and not ts_status.get("connected")
+                        and not belter_status.get("connected")
+                    )
+                    want_inflyte = bool(inf_status.get("connected") or inf_status.get("window_open") or none_connected)
                     want_trackstack = bool(ts_status.get("connected") or ts_status.get("window_open"))
+                    want_belter = bool(belter_status.get("connected") or belter_status.get("window_open"))
 
                 def add_promos(items: list[inflyte.InflytePromo]) -> None:
                     nonlocal active_session
@@ -234,6 +257,7 @@ class PromoApiMixin:
 
                 ts_error: Optional[Exception] = None
                 inf_error: Optional[Exception] = None
+                belter_error: Optional[Exception] = None
 
                 def load_trackstack_source() -> None:
                     nonlocal ts_error
@@ -244,6 +268,16 @@ class PromoApiMixin:
                     except Exception as exc:
                         logger.warning("Trackstack promo load failed: %s", exc)
                         ts_error = exc
+
+                def load_belter_source() -> None:
+                    nonlocal belter_error
+                    try:
+                        belter_promos = self.belter_bridge.fetch_pending_promos(on_status=on_status)
+                        if belter_promos and not self._closed:
+                            add_promos(belter_promos)
+                    except Exception as exc:
+                        logger.warning("Belter promo load failed: %s", exc)
+                        belter_error = exc
 
                 def load_inflyte_source() -> None:
                     nonlocal inf_error
@@ -277,6 +311,8 @@ class PromoApiMixin:
                 source_threads: list[threading.Thread] = []
                 if want_trackstack:
                     source_threads.append(threading.Thread(target=load_trackstack_source, daemon=True, name="ts-loader"))
+                if want_belter and not self._closed:
+                    source_threads.append(threading.Thread(target=load_belter_source, daemon=True, name="belter-loader"))
                 if want_inflyte and not self._closed:
                     source_threads.append(threading.Thread(target=load_inflyte_source, daemon=True, name="inf-loader"))
                 for t in source_threads:
@@ -286,6 +322,8 @@ class PromoApiMixin:
 
                 if ts_error is not None and src_mode == "trackstack":
                     raise ts_error
+                if belter_error is not None and src_mode == "belter":
+                    raise belter_error
 
                 if inf_error is not None:
                     if src_mode == "inflyte" or active_session is None:
@@ -311,6 +349,16 @@ class PromoApiMixin:
                         )
                     else:
                         active_session.notify("warning", f"Trackstack load error: {ts_error}")
+                    self._changed()
+
+                if belter_error is not None and active_session is not None:
+                    if isinstance(belter_error, BelterAuthExpiredError):
+                        active_session.notify(
+                            "warning",
+                            "Belter session expired — click Belter to sign in again",
+                        )
+                    else:
+                        active_session.notify("warning", f"Belter load error: {belter_error}")
                     self._changed()
             except Exception as exc:
                 with self.lock:

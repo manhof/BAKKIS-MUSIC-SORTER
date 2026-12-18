@@ -163,7 +163,8 @@ export function fillCard(track, meta) {
     };
     if (S.session && S.session.is_inflyte) {
       const src = (track && track.source) || (meta && meta.source) || "inflyte";
-      const badge = el("span", `chip chip-${src}`, src === "trackstack" ? "TRACKSTACK" : "INFLYTE");
+      const srcLabel = src === "trackstack" ? "TRACKSTACK" : src === "belter" ? "BELTER" : "INFLYTE";
+      const badge = el("span", `chip chip-${src}`, srcLabel);
       chips.appendChild(badge);
     }
     if (meta && meta.duplicate) {

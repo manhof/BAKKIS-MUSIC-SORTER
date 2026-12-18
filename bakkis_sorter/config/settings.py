@@ -54,6 +54,9 @@ def default_settings() -> dict:
         "promo_rating_favorite": 5,  # star rating sent for Feeling this (Up arrow)
         "promo_rating_keep": 4,  # star rating sent for Keep / Maybe (Right arrow)
         "promo_download_dir": "~/Downloads",  # destination folder for Trackstack promo downloads
+        "local_api_enabled": True,  # expose /api/v1/* on 127.0.0.1 while app is running
+        "local_api_daemon_enabled": False,  # opt-in macOS LaunchAgent daemon when app is closed
+        "local_api_port": 48625,  # preferred localhost port for the opt-in daemon
     }
 
 
@@ -85,6 +88,8 @@ def normalize_settings(raw: object) -> dict:
         "support_nudged",
         "colored_tiles",
         "game_controller",
+        "local_api_enabled",
+        "local_api_daemon_enabled",
     ):
         if k in src:
             out[k] = coerce_bool(src[k])
@@ -133,6 +138,13 @@ def normalize_settings(raw: object) -> dict:
         out["promo_rating_keep"] = 4
     dl_dir = str(src.get("promo_download_dir") or "").strip()
     out["promo_download_dir"] = dl_dir if dl_dir else "~/Downloads"
+    try:
+        port_val = int(src.get("local_api_port", 48625))
+    except (TypeError, ValueError):
+        port_val = 48625
+    out["local_api_port"] = port_val if 1024 <= port_val <= 65535 else 48625
+    if not out["local_api_enabled"]:
+        out["local_api_daemon_enabled"] = False
     return out
 
 

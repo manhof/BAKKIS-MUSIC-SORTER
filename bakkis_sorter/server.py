@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Optional, Protocol
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from .local_api.routes import handle_v1_request
 from .metadata import image_mime
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -161,6 +162,19 @@ class _Handler(BaseHTTPRequestHandler):
         if not self._host_ok():
             return self._error(HTTPStatus.FORBIDDEN)
         route = self._route()
+        if route.startswith("/api/v1/"):
+            if not self._token_ok(self.headers.get("X-Bakkis-Token")):
+                return self._error(HTTPStatus.FORBIDDEN)
+            if not self._local_api_enabled():
+                return self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "Local API is disabled in settings"})
+            try:
+                params = json.loads(raw or b"{}")
+            except ValueError:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON"})
+            if not isinstance(params, dict):
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "Body must be a JSON object"})
+            status, payload = handle_v1_request("POST", route, self._query(), params, self._catalog(), mode="app")
+            return self._json(status, payload)
         if not route.startswith("/api/"):
             return self._error(HTTPStatus.NOT_FOUND)
         if not self._token_ok(self.headers.get("X-Bakkis-Token")):
@@ -180,10 +194,26 @@ class _Handler(BaseHTTPRequestHandler):
             return self._json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": f"{type(e).__name__}: {e}"})
         self._json(HTTPStatus.OK, {"result": result})
 
+    def _local_api_enabled(self) -> bool:
+        settings = getattr(self.server.backend, "settings", None)
+        if isinstance(settings, dict):
+            return bool(settings.get("local_api_enabled", True))
+        return True
+
+    def _catalog(self):
+        return getattr(self.server.backend, "storage", None)
+
     def _handle_get(self) -> None:
         if not self._host_ok():
             return self._error(HTTPStatus.FORBIDDEN)
         route = self._route()
+        if route.startswith("/api/v1/"):
+            if not self._token_ok(self.headers.get("X-Bakkis-Token")):
+                return self._error(HTTPStatus.FORBIDDEN)
+            if not self._local_api_enabled():
+                return self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "Local API is disabled in settings"})
+            status, payload = handle_v1_request(self.command, route, self._query(), None, self._catalog(), mode="app")
+            return self._json(status, payload)
         if route == "/" or route == "/index.html":
             return self._static("index.html")
         if route.startswith("/static/"):

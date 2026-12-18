@@ -62,12 +62,14 @@ export const PromoHistoryDrawer = {
       list = list.filter((r) => r.source === "inflyte");
     } else if (this.filter === "trackstack") {
       list = list.filter((r) => r.source === "trackstack");
+    } else if (this.filter === "belter") {
+      list = list.filter((r) => r.source === "belter");
     } else if (this.filter === "favorites") {
       list = list.filter((r) => r.decision === "rate_5" || r.rating === 5);
     } else if (this.filter === "keeps") {
-      list = list.filter((r) => r.decision === "rate_4" || r.rating === 4);
+      list = list.filter((r) => r.decision === "rate_4" || r.rating === 4 || r.decision === "download");
     } else if (this.filter === "dismissed") {
-      list = list.filter((r) => r.decision === "dismiss" || r.decision === "decline");
+      list = list.filter((r) => r.decision === "dismiss" || r.decision === "decline" || r.decision === "pass");
     }
 
     if (this.search) {
@@ -92,7 +94,8 @@ export const PromoHistoryDrawer = {
     const card = el("div", "promo-hist-card");
     const head = el("div", "promo-hist-head");
 
-    const src = el("span", `promo-hist-source ${r.source}`, r.source === "trackstack" ? "Trackstack" : "Inflyte");
+    const srcName = r.source === "trackstack" ? "Trackstack" : r.source === "belter" ? "Belter" : "Inflyte";
+    const src = el("span", `promo-hist-source ${r.source}`, srcName);
     head.appendChild(src);
 
     const dec = el("span", "promo-hist-decision");
@@ -102,6 +105,12 @@ export const PromoHistoryDrawer = {
     } else if (r.decision === "rate_4" || r.rating === 4) {
       dec.className += " keep";
       dec.textContent = "⭐⭐⭐⭐ 4/5";
+    } else if (r.decision === "download") {
+      dec.className += " keep";
+      dec.textContent = "⬇️ Downloaded";
+    } else if (r.decision === "pass") {
+      dec.className += " dismiss";
+      dec.textContent = "👎 Passed";
     } else if (r.decision === "dismiss" || r.decision === "decline") {
       dec.className += " dismiss";
       dec.textContent = "👎 Dismissed";
@@ -134,6 +143,15 @@ export const PromoHistoryDrawer = {
       const dlCount = (r.downloaded && r.downloaded.length) || 0;
       const dlDir = (window.S && window.S.settings && window.S.settings.promo_download_dir) || "~/Downloads";
       del.textContent = dlCount > 0 ? `✓ Downloaded ${dlCount} track(s) to ${dlDir}` : "✓ Accepted & moved to Downloaded";
+    } else if (r.source === "belter") {
+      if (r.decision === "pass" || r.decision === "dismiss") {
+        del.textContent = "Passed on Belter";
+      } else if (r.delivery === "local") {
+        const dlDir = (window.S && window.S.settings && window.S.settings.promo_download_dir) || "~/Downloads";
+        del.textContent = `✓ Downloaded from Belter to ${dlDir}`;
+      } else {
+        del.textContent = "✓ Saved to Dropbox via Belter";
+      }
     } else {
       del.textContent = r.decision === "dismiss" ? "Inbox promo dismissed" : "✓ Feedback submitted to Inflyte";
     }

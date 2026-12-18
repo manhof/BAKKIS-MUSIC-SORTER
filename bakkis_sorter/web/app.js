@@ -34,6 +34,7 @@ import {
   exportPlaylists,
   loadFolder,
   loadInflyte,
+  loginBelter,
   loginInflyte,
   loginTrackstack,
   openCommentsFile,
@@ -159,6 +160,7 @@ export function renderTopbar() {
   if ($("btn-top-inflyte")) $("btn-top-inflyte").hidden = true;
   if ($("btn-top-login-inflyte")) $("btn-top-login-inflyte").hidden = !isPromo;
   if ($("btn-top-login-trackstack")) $("btn-top-login-trackstack").hidden = !isPromo;
+  if ($("btn-top-login-belter")) $("btn-top-login-belter").hidden = !isPromo;
   if ($("btn-edit-comments")) $("btn-edit-comments").hidden = !isPromo;
   if ($("btn-stash-flight")) $("btn-stash-flight").hidden = !isPromo;
   const queuedOffline = (S.session && S.session.offline_queued_count) || 0;
@@ -187,11 +189,19 @@ export function renderTiles() {
         let tileLabel = skip ? "Skip" : sw.labels[t.slot];
         if (isInflyte) {
           const isTrackstack = cur && cur.source === "trackstack";
+          const isBelter = cur && cur.source === "belter";
           if (skip) {
             tileLabel =
               cur && cur.track_index && cur.track_total && cur.track_index < cur.track_total
                 ? `Next Track (${cur.track_index + 1}/${cur.track_total})`
                 : "Skip Promo";
+          } else if (isBelter) {
+            const dbxReady = !!(S.auth && S.auth.belter && S.auth.belter.download_to_dropbox && S.auth.belter.dropbox_connected);
+            if (t.slot === 2 || t.slot === 0) {
+              tileLabel = dbxReady ? "Download (Dropbox)" : "Download";
+            } else if (t.slot === 1) {
+              tileLabel = "Pass";
+            }
           } else if (isTrackstack) {
             if (t.slot === 2 || t.slot === 0) {
               tileLabel = `${sw.labels[t.slot]} (👍 + Download)`;
@@ -580,10 +590,15 @@ export async function pollNotices() {
     for (const n of list) {
       S.noticeSeq = Math.max(S.noticeSeq, n.seq);
       const isTsAuth = /trackstack/i.test(n.message || "") && /(expired|sign in|401|403|unauth)/i.test(n.message || "");
+      const isBelterAuth = /belter/i.test(n.message || "") && /(expired|sign in|401|403|unauth)/i.test(n.message || "");
       const opts = { level: n.level === "error" ? "error" : n.level === "warning" ? "warning" : "info" };
       if (isTsAuth) {
         opts.ms = 12000;
         opts.action = { label: "Sign In", fn: () => loginTrackstack() };
+        needAuthRefresh = true;
+      } else if (isBelterAuth) {
+        opts.ms = 12000;
+        opts.action = { label: "Sign In", fn: () => loginBelter() };
         needAuthRefresh = true;
       }
       toast(n.message, opts);
@@ -648,6 +663,8 @@ export async function boot() {
   if ($("btn-top-login-inflyte")) $("btn-top-login-inflyte").addEventListener("click", loginInflyte);
   if ($("btn-login-trackstack")) $("btn-login-trackstack").addEventListener("click", loginTrackstack);
   if ($("btn-top-login-trackstack")) $("btn-top-login-trackstack").addEventListener("click", loginTrackstack);
+  if ($("btn-login-belter")) $("btn-login-belter").addEventListener("click", loginBelter);
+  if ($("btn-top-login-belter")) $("btn-top-login-belter").addEventListener("click", loginBelter);
   initCommentsModal();
   if ($("btn-done-undo")) $("btn-done-undo").addEventListener("click", undo);
 

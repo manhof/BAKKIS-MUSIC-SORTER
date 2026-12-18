@@ -38,6 +38,8 @@ OPEN_URL_HOSTS = frozenset({
     "www.inflyteapp.com",
     "my.trackstack.app",
     "trackstack.app",
+    "dj.belter.promo",
+    "belter.promo",
 })
 ISSUES_URL = "https://github.com/manhof/BAKKIS-MUSIC-SORTER/issues"
 
@@ -301,8 +303,32 @@ class SettingsApiMixin:
             merged.update(changes)
             self.settings = save_settings(merged)
             out = dict(self.settings)
+            srv_port = getattr(self, "_server_port", None)
+            srv_token = getattr(self, "_server_token", None)
+        if any(k in changes for k in ("local_api_enabled", "local_api_daemon_enabled", "local_api_port")):
+            from ..local_api import sync_daemon_state
+
+            sync_daemon_state(
+                local_api_enabled=bool(out.get("local_api_enabled", True)),
+                local_api_daemon_enabled=bool(out.get("local_api_daemon_enabled", False)),
+                app_port=srv_port,
+                app_token=srv_token,
+            )
         self._changed()
         return out
+
+    def api_local_api_status(self) -> dict:
+        from ..local_api import daemon_status
+
+        with self.lock:
+            enabled = bool(self.settings.get("local_api_enabled", True))
+            daemon_on = bool(self.settings.get("local_api_daemon_enabled", False))
+            port = int(self.settings.get("local_api_port", 48625))
+        st = daemon_status()
+        st["local_api_enabled"] = enabled
+        st["local_api_daemon_enabled"] = daemon_on
+        st["configured_port"] = port
+        return st
 
     # ------------------------------------------------------------------ presets
 

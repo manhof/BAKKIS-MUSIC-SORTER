@@ -55,6 +55,8 @@ export function renderAuthIndicators(auth) {
   const infConn = !!(auth.inflyte && auth.inflyte.connected);
   const tsConn = !!(auth.trackstack && auth.trackstack.connected);
   const tsExpired = !!(auth.trackstack && auth.trackstack.expired && !tsConn);
+  const belterConn = !!(auth.belter && auth.belter.connected);
+  const belterExpired = !!(auth.belter && auth.belter.expired && !belterConn);
   for (const id of ["dot-main-inflyte", "dot-top-inflyte"]) {
     const d = $(id);
     if (d) d.classList.toggle("connected", infConn);
@@ -66,9 +68,20 @@ export function renderAuthIndicators(auth) {
       d.classList.toggle("expired", tsExpired);
     }
   }
+  for (const id of ["dot-main-belter", "dot-top-belter"]) {
+    const d = $(id);
+    if (d) {
+      d.classList.toggle("connected", belterConn);
+      d.classList.toggle("expired", belterExpired);
+    }
+  }
   for (const id of ["btn-login-trackstack", "btn-top-login-trackstack"]) {
     const b = $(id);
     if (b) b.classList.toggle("auth-expired", tsExpired);
+  }
+  for (const id of ["btn-login-belter", "btn-top-login-belter"]) {
+    const b = $(id);
+    if (b) b.classList.toggle("auth-expired", belterExpired);
   }
   if ($("lbl-main-inflyte")) $("lbl-main-inflyte").textContent = infConn ? "Inflyte · Connected" : "Inflyte · Log In";
   if ($("lbl-main-trackstack"))
@@ -79,6 +92,14 @@ export function renderAuthIndicators(auth) {
       : "Trackstack · Log In";
   if ($("lbl-top-trackstack"))
     $("lbl-top-trackstack").textContent = tsConn ? "Trackstack" : tsExpired ? "Trackstack · Re-sign in" : "Trackstack · Log In";
+  if ($("lbl-main-belter"))
+    $("lbl-main-belter").textContent = belterConn
+      ? "Belter · Connected"
+      : belterExpired
+      ? "Belter · Re-sign in"
+      : "Belter · Log In";
+  if ($("lbl-top-belter"))
+    $("lbl-top-belter").textContent = belterConn ? "Belter" : belterExpired ? "Belter · Re-sign in" : "Belter · Log In";
   if ($("btn-top-login-inflyte"))
     $("btn-top-login-inflyte").title = infConn
       ? "Inflyte Connected (click to view window)"
@@ -89,6 +110,12 @@ export function renderAuthIndicators(auth) {
       : tsExpired
       ? "Trackstack session expired — click to sign in again"
       : "Click to log into Trackstack";
+  if ($("btn-top-login-belter"))
+    $("btn-top-login-belter").title = belterConn
+      ? "Belter Promo Connected (click to view window)"
+      : belterExpired
+      ? "Belter Promo session expired — click to sign in again"
+      : "Click to log into Belter Promo";
 }
 
 let authPollTimer = 0;
@@ -98,7 +125,8 @@ export async function refreshAuthStatus() {
     renderAuthIndicators(auth);
     const anyWindowOpenNotConnected =
       (auth.inflyte && auth.inflyte.window_open && !auth.inflyte.connected) ||
-      (auth.trackstack && auth.trackstack.window_open && !auth.trackstack.connected);
+      (auth.trackstack && auth.trackstack.window_open && !auth.trackstack.connected) ||
+      (auth.belter && auth.belter.window_open && !auth.belter.connected);
     clearTimeout(authPollTimer);
     if (anyWindowOpenNotConnected || body.classList.contains("is-empty")) {
       authPollTimer = setTimeout(refreshAuthStatus, anyWindowOpenNotConnected ? 2000 : 5000);
@@ -131,6 +159,23 @@ export async function loginTrackstack() {
       auth.trackstack && auth.trackstack.connected
         ? "Trackstack is connected!"
         : "Opened Trackstack login window — sign in to connect",
+      { ms: 4000 }
+    );
+    clearTimeout(authPollTimer);
+    authPollTimer = setTimeout(refreshAuthStatus, 2000);
+  } catch (e) {
+    toast(e.message, { level: "error" });
+  }
+}
+
+export async function loginBelter() {
+  try {
+    const auth = await api("login_belter");
+    renderAuthIndicators(auth);
+    toast(
+      auth.belter && auth.belter.connected
+        ? "Belter Promo is connected!"
+        : "Opened Belter Promo login window — sign in to connect",
       { ms: 4000 }
     );
     clearTimeout(authPollTimer);
@@ -326,6 +371,7 @@ window.loadFolder = loadFolder;
 window.loadInflyte = loadInflyte;
 window.loginInflyte = loginInflyte;
 window.loginTrackstack = loginTrackstack;
+window.loginBelter = loginBelter;
 window.refreshAuthStatus = refreshAuthStatus;
 window.openCommentsFile = openCommentsFile;
 window.exportPlaylists = exportPlaylists;

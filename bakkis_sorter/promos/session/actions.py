@@ -113,7 +113,12 @@ class SessionActionsMixin:
             rating_fav = max(1, min(5, int(settings_dict.get("promo_rating_favorite", 5))))
             rating_keep = max(1, min(5, int(settings_dict.get("promo_rating_keep", 4))))
 
-            if promo.source == "trackstack":
+            if promo.source == "belter":
+                rating = None
+                comment = None
+                kind = "download" if slot_i in (0, 2) else "dismiss"
+                label = "Download" if kind == "download" else "Pass"
+            elif promo.source == "trackstack":
                 rating = None
                 comment = None
                 kind = f"rate_{rating_fav}" if slot_i == 2 else (f"rate_{rating_keep}" if slot_i == 0 else "dismiss")
@@ -175,7 +180,7 @@ class SessionActionsMixin:
             if a.undo_requested:
                 a.status = "cancelled"
                 return
-        if getattr(self, "offline_mode", False) and self.storage is not None and (a.kind.startswith("rate_") or a.kind == "dismiss"):  # type: ignore[attr-defined]
+        if getattr(self, "offline_mode", False) and self.storage is not None and (a.kind.startswith("rate_") or a.kind in ("dismiss", "download")):  # type: ignore[attr-defined]
             with self.lock:  # type: ignore[attr-defined]
                 a.status = "queued_offline"
             self.storage.queue_offline_review(  # type: ignore[attr-defined]
@@ -207,7 +212,65 @@ class SessionActionsMixin:
             return
 
         try:
-            if a.promo.source == "trackstack":
+            if a.promo.source == "belter":
+                if self.belter_bridge is None:  # type: ignore[attr-defined]
+                    raise SessionError("Belter Promo bridge is not initialized")
+                if a.kind == "download":
+                    settings_dict = self._settings() if callable(self._settings) else {}  # type: ignore[attr-defined]
+                    raw_dl = str(settings_dict.get("promo_download_dir") or "~/Downloads").strip()
+                    target_dir = Path(raw_dl).expanduser() if raw_dl else None
+                    res = self.belter_bridge.download_track(a.promo, active_track=a.track, dest_dir=target_dir)  # type: ignore[attr-defined]
+                    with self.lock:  # type: ignore[attr-defined]
+                        a.status = "done"
+                    saved_paths = [Path(res["path"])] if res.get("path") else []
+                    if self.storage is not None:  # type: ignore[attr-defined]
+                        self.storage.record_review(  # type: ignore[attr-defined]
+                            "belter",
+                            a.promo.promo_key,
+                            "download",
+                            {
+                                "promo_name": a.promo.name,
+                                "artist": getattr(a.track, "artist_name", "") if a.track else "",
+                                "title": getattr(a.track, "name", "") if a.track else "",
+                                "delivery": res.get("delivery", "dropbox"),
+                                "format": res.get("format", ""),
+                                "filename": res.get("name", ""),
+                            },
+                            media_paths=self._promo_media_paths(a.promo),
+                        )
+                        self.storage.upsert_promo_catalog(  # type: ignore[attr-defined]
+                            a.promo,
+                            decision="download",
+                            downloaded_paths=saved_paths,
+                        )
+                    if res.get("delivery") == "dropbox":
+                        dl_note = f"Saved to Dropbox ({res.get('format', '').upper() or 'audio'})"
+                    else:
+                        folder_label = f"~/{target_dir.name}" if target_dir else "~/Downloads"
+                        dl_note = f"Downloaded to {folder_label}"
+                    self.notify("info", f"Belter ⬇️ “{a.track.name if a.track else a.promo.name}” · {dl_note}")  # type: ignore[attr-defined]
+                elif a.kind == "dismiss":
+                    self.belter_bridge.pass_promo(a.promo)  # type: ignore[attr-defined]
+                    with self.lock:  # type: ignore[attr-defined]
+                        a.status = "done"
+                    if self.storage is not None:  # type: ignore[attr-defined]
+                        self.storage.record_review(  # type: ignore[attr-defined]
+                            "belter",
+                            a.promo.promo_key,
+                            "pass",
+                            {
+                                "promo_name": a.promo.name,
+                                "artist": getattr(a.track, "artist_name", "") if a.track else "",
+                                "title": getattr(a.track, "name", "") if a.track else "",
+                            },
+                            media_paths=self._promo_media_paths(a.promo),
+                        )
+                        self.storage.upsert_promo_catalog(  # type: ignore[attr-defined]
+                            a.promo,
+                            decision="pass",
+                        )
+                    self.notify("info", f"Passed 👎 “{a.track.name if a.track else a.promo.name}” on Belter")  # type: ignore[attr-defined]
+            elif a.promo.source == "trackstack":
                 if self.trackstack_bridge is None:  # type: ignore[attr-defined]
                     raise SessionError("Trackstack bridge is not initialized")
                 if a.kind.startswith("rate_"):
@@ -230,6 +293,12 @@ class SessionActionsMixin:
                             },
                             media_paths=self._promo_media_paths(a.promo),
                         )
+                        self.storage.upsert_promo_catalog(  # type: ignore[attr-defined]
+                            a.promo,
+                            decision=a.kind,
+                            rating=a.rating,
+                            downloaded_paths=saved_files,
+                        )
                     folder_label = f"~/{target_dir.name}" if target_dir else "~/Downloads"
                     dl_note = f"Downloaded {len(saved_files)} file(s) to {folder_label}" if saved_files else "Moved to Downloaded"
                     self.notify("info", f"Trackstack 👍 “{a.promo.name}” · {dl_note}")  # type: ignore[attr-defined]
@@ -248,6 +317,10 @@ class SessionActionsMixin:
                                 "title": getattr(a.track, "name", "") if a.track else "",
                             },
                             media_paths=self._promo_media_paths(a.promo),
+                        )
+                        self.storage.upsert_promo_catalog(  # type: ignore[attr-defined]
+                            a.promo,
+                            decision="decline",
                         )
                     self.notify("info", f"Declined 👎 “{a.promo.name}” on Trackstack")  # type: ignore[attr-defined]
             else:
@@ -275,6 +348,12 @@ class SessionActionsMixin:
                             },
                             media_paths=self._promo_media_paths(a.promo),
                         )
+                        self.storage.upsert_promo_catalog(  # type: ignore[attr-defined]
+                            a.promo,
+                            decision=a.kind,
+                            rating=a.rating,
+                            comment=a.comment,
+                        )
                     self.notify(  # type: ignore[attr-defined]
                         "info",
                         f"Submitted {a.rating}/5 (“{a.comment}”) · Syncing all {len(a.promo.tracks)} track(s) to Dropbox",
@@ -294,6 +373,10 @@ class SessionActionsMixin:
                                 "title": getattr(a.track, "name", "") if a.track else "",
                             },
                             media_paths=self._promo_media_paths(a.promo),
+                        )
+                        self.storage.upsert_promo_catalog(  # type: ignore[attr-defined]
+                            a.promo,
+                            decision="dismiss",
                         )
                     self.notify("info", f"Dismissed “{a.promo.name}” from Inflyte inbox")  # type: ignore[attr-defined]
             if self.storage is not None:  # type: ignore[attr-defined]
@@ -318,7 +401,7 @@ class SessionActionsMixin:
                 or "timed out" in str(exc).lower()
                 or getattr(self, "offline_mode", False)
             )
-            if is_net_error and self.storage is not None and (a.kind.startswith("rate_") or a.kind == "dismiss"):  # type: ignore[attr-defined]
+            if is_net_error and self.storage is not None and (a.kind.startswith("rate_") or a.kind in ("dismiss", "download")):  # type: ignore[attr-defined]
                 with self.lock:  # type: ignore[attr-defined]
                     a.status = "queued_offline"
                 self.storage.queue_offline_review(  # type: ignore[attr-defined]
@@ -363,8 +446,8 @@ class SessionActionsMixin:
             if not self.history:  # type: ignore[attr-defined]
                 return None
             a = self.history[-1]  # type: ignore[attr-defined]
-            if (a.kind.startswith("rate_") or a.kind == "dismiss") and a.status == "done":
-                raise SessionError("Feedback/dismissal was already sent to Inflyte and cannot be undone")
+            if (a.kind.startswith("rate_") or a.kind in ("dismiss", "download")) and a.status == "done":
+                raise SessionError("Decision was already sent to the promo service and cannot be undone")
             self.history.pop()  # type: ignore[attr-defined]
             a.undo_requested = True
             if a.kind == "next_track":

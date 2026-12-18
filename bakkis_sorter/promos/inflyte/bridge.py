@@ -487,6 +487,10 @@ class InflyteBridge(BaseWebViewBridge):
                 built = self._build_promo(p, t_list)
                 if built is not None:
                     self._write_cached_release(rid, p, t_list)
+                    try:
+                        self.storage.upsert_promo_catalog(built)
+                    except Exception:
+                        pass
                     hydrated.append(built)
                     continue
             remaining_ids.append(rid)
@@ -626,6 +630,10 @@ class InflyteBridge(BaseWebViewBridge):
         promo = self._build_promo(p, tracks_list)
         if promo is not None:
             self._write_cached_release(release_id, p, tracks_list)
+            try:
+                self.storage.upsert_promo_catalog(promo)
+            except Exception:
+                pass
         return promo, extra_ids
 
     def fetch_preview_audio_url(self, release_id: int, inflyte_track_id: int, *, priority: bool = False) -> str:

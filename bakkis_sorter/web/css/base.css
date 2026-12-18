@@ -216,3 +216,4 @@ body.is-empty .count { visibility: hidden; }
 .auth-expired { border-color: rgba(255, 170, 43, 0.65) !important; color: #ffbe55 !important; }
 .chip.chip-inflyte { background: rgba(24, 160, 251, 0.16); color: #5bc0ff; border: 1px solid rgba(24, 160, 251, 0.35); }
 .chip.chip-trackstack { background: rgba(124, 92, 255, 0.18); color: #b5a3ff; border: 1px solid rgba(124, 92, 255, 0.4); }
+.chip.chip-belter { background: rgba(255, 107, 53, 0.18); color: #ff9c75; border: 1px solid rgba(255, 107, 53, 0.42); }

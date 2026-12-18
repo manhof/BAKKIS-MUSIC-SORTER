@@ -1,6 +1,6 @@
 # BAKKIS MUSIC SORTER v2 — rebuild plan
 
-Status: v3.1.2 patch update implemented on `manhof-3.x-update` (Live version pill badge on the Welcome Hub and top bar for quick build verification).
+Status: v3.2.0 minor update implemented on `manhof-3.x-update` (Belter Promo integration with WKWebView JWT auth, per-track Radio/Extended mix deduplication, native Send-to-Dropbox API delivery, and Pass actions).
 
 ## Goal
 
@@ -42,6 +42,7 @@ Rebuild and evolve the app with a modern UI (pywebview + HTML/CSS/JS) that is **
 | Version 3.1.0 | Minor Update (`__version__ = "3.1.0"`). Rebranded to **Music Sorter**, renamed default sorted output folders to `SORTED_MUSIC` / `SORTED_MUSIC_COPIES` (with backwards-compatible detection for legacy `BAKKIS_SORTED*`), migrated runtime config dir (`~/Library/Application Support/Music Sorter`), SQLite DB (`music_sorter.db`), and macOS Keychain/bundle ID (`com.musicsorter.app`), and added a dedicated Credits & Thanks section honoring BAKKIS in Settings → About and README. |
 | Version 3.1.1 | Patch Update (`__version__ = "3.1.1"`). Fixed silent Trackstack session expiration: added JWT `exp` validation, live WebView auth truthiness, HTTP 401/403 & tRPC `UNAUTHORIZED` disconnection (`TrackstackAuthExpiredError`), `app_logs` logging for promo load errors, and an amber `Trackstack · Re-sign in` pill + one-click Sign In warning toast in `"all"` mode. |
 | Version 3.1.2 | Patch Update (`__version__ = "3.1.2"`). Added live `vX.Y.Z` version pill badges next to **MUSIC SORTER** on the Welcome Hub hero and top bar (auto-hidden on narrow viewports) populated dynamically from `S.version`. |
+| Version 3.2.0 | Minor Update (`__version__ = "3.2.0"`). Integrated **Belter Promo** (`dj.belter.promo`) as a third DJ promo service with JWT auth & session-expiry detection, per-track cards with Radio/Extended mix pairing, native Send-to-Dropbox delivery (with 202 polling & local fallback), Pass (`not_for_me`) actions, and unified Welcome Hub / top bar / Promo History UI support. |
 | Contact | `bakkis@bakkis.com` in README, at the bottom of Settings (version + Contact), and a "Report a problem" button (prefilled e-mail with app + macOS version). |
 
 ## Problems found in v1 (fix or avoid in v2)

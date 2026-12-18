@@ -445,15 +445,20 @@ class TrackstackBridge(BaseWebViewBridge):
                 release_id=release_int_id,
                 name=promo_name,
                 sender_label=sender,
-                release_date=created_raw,
+                release_date="",
                 thumbnail_url=image_url,
                 full_image_url=image_url,
                 summary=sender,
                 tracks=tracks,
                 source="trackstack",
                 submission_id=sub_id,
+                submitted_at=created_raw,
             )
             self.storage.put_promo_cache("trackstack", sub_id, {"submission_id": sub_id, "items": sub_items})
+            try:
+                self.storage.upsert_promo_catalog(promo)
+            except Exception:
+                pass
             promos.append(promo)
 
         return promos

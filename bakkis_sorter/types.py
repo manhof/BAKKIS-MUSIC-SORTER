@@ -70,6 +70,22 @@ class InflyteAuthState:
 
 
 @dataclass(frozen=True)
+class BelterAuthState:
+    """Belter Promo connection status, popup window state, and resolved account metadata."""
+
+    connected: bool
+    window_open: bool
+    user_id: Optional[int] = None
+    contact_id: Optional[int] = None
+    download_to_dropbox: bool = False
+    dropbox_connected: bool = False
+    expired: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
 class AppNotice:
     """Transient user notification emitted by sorting sessions."""
 

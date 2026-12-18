@@ -22,6 +22,7 @@ from .crypto import (
     LEGACY_KEYCHAIN_SERVICE,
     get_or_create_master_key,
 )
+from .catalog import CatalogStorageMixin, ReadOnlyCatalogReader, init_catalog_schema
 from .comments import CommentStorageMixin
 from .diagnostics import DiagnosticStorageMixin
 from .library import LibraryStorageMixin
@@ -31,6 +32,7 @@ from .signatures import SignatureStorageMixin
 
 
 class EncryptedStorage(
+    CatalogStorageMixin,
     ReviewStorageMixin,
     SignatureStorageMixin,
     OfflineQueueStorageMixin,
@@ -223,6 +225,7 @@ class EncryptedStorage(
                 """
             )
             self._conn.execute("CREATE INDEX IF NOT EXISTS idx_promo_comments_rating ON promo_comments(rating)")
+            init_catalog_schema(self._conn)
             self._conn.commit()
 
     def _migrate_legacy_json_files(self) -> None:
@@ -272,6 +275,7 @@ __all__ = [
     "Aes256Cipher",
     "AnalysisStorageMixin",
     "CIPHER_PREFIX",
+    "CatalogStorageMixin",
     "CryptoError",
     "DB_FILENAME",
     "DiagnosticStorageMixin",
@@ -279,6 +283,7 @@ __all__ = [
     "KEYCHAIN_ACCOUNT",
     "KEYCHAIN_SERVICE",
     "LibraryStorageMixin",
+    "ReadOnlyCatalogReader",
     "ReviewStorageMixin",
     "cleanup_media_files",
     "get_or_create_master_key",

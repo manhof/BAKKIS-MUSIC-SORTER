@@ -401,6 +401,67 @@ export const SettingsDrawer = {
     };
     wrap.appendChild(this.renderItem(retItem));
 
+    // 5. Local Promo Metadata API
+    const apiEnabled = s.local_api_enabled !== false;
+    const daemonEnabled = apiEnabled && !!s.local_api_daemon_enabled;
+
+    const apiRow = el("div", "set-row");
+    const apiLab = el("label", "set-check");
+    const apiCb = el("input");
+    apiCb.type = "checkbox";
+    apiCb.id = "set-local_api_enabled";
+    apiCb.checked = apiEnabled;
+    apiLab.appendChild(apiCb);
+    apiLab.appendChild(el("span", "", "Enable Local Promo API (127.0.0.1)"));
+    apiRow.appendChild(apiLab);
+    apiRow.appendChild(el("div", "set-note", "Lets local tools (audio-tagger, music-prep) compare track names and release dates against Inflyte & Trackstack promos while Music Sorter is running."));
+    wrap.appendChild(apiRow);
+
+    const daemonRow = el("div", "set-row");
+    const daemonLab = el("label", "set-check");
+    const daemonCb = el("input");
+    daemonCb.type = "checkbox";
+    daemonCb.id = "set-local_api_daemon_enabled";
+    daemonCb.checked = daemonEnabled;
+    daemonCb.disabled = !apiEnabled;
+    daemonLab.appendChild(daemonCb);
+    daemonLab.appendChild(el("span", "", "Run Local API as background daemon when app is closed"));
+    daemonRow.appendChild(daemonLab);
+    const statusNote = el("div", "set-note", "Checking Local API status…");
+    daemonRow.appendChild(statusNote);
+    wrap.appendChild(daemonRow);
+
+    const refreshApiStatus = async () => {
+      try {
+        const st = await api("local_api_status");
+        if (!st.local_api_enabled) {
+          statusNote.textContent = "Status: Off (Local API disabled)";
+        } else if (st.running) {
+          const modeLabel = st.mode === "daemon" ? "Background Daemon" : "App";
+          statusNote.textContent = `Status: Running (${modeLabel}) on 127.0.0.1:${st.port}`;
+        } else {
+          statusNote.textContent = "Status: Enabled (starts automatically while app is running)";
+        }
+      } catch (_) {
+        statusNote.textContent = "Optional macOS LaunchAgent keeps the read-only API reachable after quitting Music Sorter.";
+      }
+    };
+
+    apiCb.addEventListener("change", async () => {
+      const next = !!apiCb.checked;
+      daemonCb.disabled = !next;
+      if (!next) daemonCb.checked = false;
+      await this.save({ local_api_enabled: next, ...(next ? {} : { local_api_daemon_enabled: false }) });
+      refreshApiStatus();
+    });
+
+    daemonCb.addEventListener("change", async () => {
+      await this.save({ local_api_daemon_enabled: !!daemonCb.checked });
+      refreshApiStatus();
+    });
+
+    refreshApiStatus();
+
     box.appendChild(wrap);
   },
 

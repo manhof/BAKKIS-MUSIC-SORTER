@@ -14,7 +14,7 @@ from pathlib import Path
 import threading
 from typing import Callable, Optional
 
-from .. import inflyte, library, storage, trackstack, updater
+from .. import belter, inflyte, library, storage, trackstack, updater
 from ..config import PresetError, PresetStore, config_dir, load_settings, repair_default_folder, save_settings
 from ..duplicates import DuplicateIndex
 from ..metadata import MetadataCache, PeakStore
@@ -57,6 +57,7 @@ class AppBackend(
         self.warmup = WarmupEngine(self.meta, self.storage)
         self.inflyte_bridge = inflyte.InflyteBridge(storage=self.storage)
         self.trackstack_bridge = trackstack.TrackstackBridge(storage=self.storage)
+        self.belter_bridge = belter.BelterBridge(storage=self.storage)
         self.comment_pool = inflyte.CommentPool()
         self.session: Optional[Session] = None
         self.dupes: Optional[DuplicateIndex] = None
@@ -69,6 +70,14 @@ class AppBackend(
         self.updater = updater.Installer(updater.app_bundle())
         self._update_result = None
         self._hearts_store = None
+        self._server_port: Optional[int] = None
+        self._server_token: Optional[str] = None
+
+    def attach_server(self, port: int, token: str) -> None:
+        """Record the active AppServer port/token so settings changes can update local_api.json."""
+        with self.lock:
+            self._server_port = int(port)
+            self._server_token = str(token)
 
     # ------------------------------------------------------------------ plumbing
 

@@ -231,10 +231,19 @@ def main() -> int:
     migrate_from_v1()
     backend = AppBackend()
     server = AppServer(backend).start()
+    backend.attach_server(server.port, server.token)
     try:
         from .config import config_dir
+        from .local_api import sync_daemon_state
 
         (config_dir() / "server_url.txt").write_text(server.url, encoding="utf-8")
+        sync_daemon_state(
+            local_api_enabled=bool(backend.settings.get("local_api_enabled", True)),
+            local_api_daemon_enabled=bool(backend.settings.get("local_api_daemon_enabled", False)),
+            app_port=server.port,
+            app_token=server.token,
+            run_launchctl=bool(backend.settings.get("local_api_daemon_enabled", False)),
+        )
     except Exception:
         pass
     if debug:
@@ -272,6 +281,12 @@ def main() -> int:
         webview.start(private_mode=False, debug=debug)
     finally:
         bridge.save_window_layout()
+        try:
+            from .local_api import clear_discovery_file
+
+            clear_discovery_file(only_if_pid=os.getpid())
+        except Exception:
+            pass
         # Let queued file operations finish before the process exits.
         server.stop()
         backend.close()

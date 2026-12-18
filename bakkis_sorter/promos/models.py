@@ -93,10 +93,11 @@ class PromoRelease:
     cached_cover_path: Optional[Path] = None
     source: str = "inflyte"  # "inflyte" | "trackstack"
     submission_id: Optional[str] = None
+    submitted_at: str = ""
 
     @property
     def promo_key(self) -> str:
-        if self.source == "trackstack" and self.submission_id:
+        if self.source in ("trackstack", "belter") and self.submission_id:
             return str(self.submission_id)
         return str(self.release_id)
 
@@ -113,6 +114,7 @@ class PromoRelease:
             "cached_cover_path": str(self.cached_cover_path) if self.cached_cover_path else None,
             "source": self.source,
             "submission_id": self.submission_id,
+            "submitted_at": self.submitted_at,
         }
 
     @classmethod
@@ -131,6 +133,7 @@ class PromoRelease:
             cached_cover_path=cached,
             source=str(d.get("source") or "inflyte"),
             submission_id=d.get("submission_id"),
+            submitted_at=str(d.get("submitted_at") or ""),
         )
 
 

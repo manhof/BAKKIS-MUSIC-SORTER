@@ -31,6 +31,10 @@
     <span class="status-dot" id="dot-top-trackstack"></span>
     <span id="lbl-top-trackstack">Trackstack</span>
   </button>
+  <button type="button" class="folder-chip auth-chip" id="btn-top-login-belter" hidden title="Log into Belter Promo">
+    <span class="status-dot" id="dot-top-belter"></span>
+    <span id="lbl-top-belter">Belter</span>
+  </button>
   <button type="button" class="folder-chip" id="btn-edit-comments" hidden title="Edit feedback comments &amp; ratings in SQLite database">
     <span>💬 Comments</span>
   </button>
@@ -83,7 +87,7 @@
         <div class="caught-up-badge">⚡✓</div>
         <div class="caught-up-content">
           <h3>All Caught Up!</h3>
-          <p class="muted">No promo tracks are currently awaiting feedback in Inflyte or Trackstack.</p>
+          <p class="muted">No promo tracks are currently awaiting review in Inflyte, Trackstack, or Belter.</p>
         </div>
         <div class="caught-up-actions">
           <button type="button" class="primary-btn small-btn" id="btn-caught-up-history">
@@ -128,7 +132,7 @@
               <span class="welcome-badge">⚡ Workflow 2: Promos</span>
             </div>
             <h2>Review Promos</h2>
-            <p class="muted small">Inflyte Promo Box &amp; Trackstack</p>
+            <p class="muted small">Inflyte, Trackstack, &amp; Belter</p>
           </div>
           <button type="button" class="primary-btn welcome-action-btn welcome-promo-btn" id="btn-load-inflyte">
             ⚡ Review All Promos
@@ -141,6 +145,10 @@
             <button type="button" class="ghost-btn auth-pill" id="btn-login-trackstack" title="Click to log into Trackstack">
               <span class="status-dot" id="dot-main-trackstack"></span>
               <span id="lbl-main-trackstack">Trackstack · Log In</span>
+            </button>
+            <button type="button" class="ghost-btn auth-pill" id="btn-login-belter" title="Click to log into Belter Promo">
+              <span class="status-dot" id="dot-main-belter"></span>
+              <span id="lbl-main-belter">Belter · Log In</span>
             </button>
           </div>
           <button type="button" class="text-link-btn welcome-comments-link" id="btn-empty-comments">
@@ -331,6 +339,7 @@
       <button type="button" class="promo-filter-btn active" data-filter="all">All</button>
       <button type="button" class="promo-filter-btn" data-filter="inflyte">Inflyte</button>
       <button type="button" class="promo-filter-btn" data-filter="trackstack">Trackstack</button>
+      <button type="button" class="promo-filter-btn" data-filter="belter">Belter</button>
       <button type="button" class="promo-filter-btn" data-filter="favorites">5★ Favorites</button>
       <button type="button" class="promo-filter-btn" data-filter="keeps">4★ Keeps</button>
       <button type="button" class="promo-filter-btn" data-filter="dismissed">Dismissed</button>
