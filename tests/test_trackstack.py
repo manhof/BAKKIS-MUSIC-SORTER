@@ -459,4 +459,59 @@ def test_backend_all_mode_surfaces_trackstack_auth_expired_notice(tmp_path: Path
         backend.close()
 
 
+def test_trackstack_cognito_refresh_grace_and_401_retry(tmp_path: Path):
+    """Expired Cognito idToken with a valid refreshToken keeps Trackstack connected while refreshing silently,
+    and _trpc_request retries once after silent refresh on 401."""
+    from unittest.mock import MagicMock, patch
+    from bakkis_sorter.promos.trackstack.bridge import TrackstackBridge
+
+    store = EncryptedStorage(db_path=tmp_path / "test_ts_refresh.db", master_key=b"C" * 32)
+    store.put_kv("trackstack_context", {"workspace_id": "ws-1", "inbox_id": "inbox-1"})
+    bridge = TrackstackBridge(storage=store)
+    bridge._win = MagicMock()
+
+    # 1. Expired Cognito idToken + hasRefreshToken=True + not on login -> stays connected, triggers background refresh
+    with patch.object(bridge, "_eval_js", return_value={
+        "href": "https://my.trackstack.app/inbox",
+        "isLogin": False,
+        "isTrackstackApp": True,
+        "hasAuth": False,
+        "tokenExpired": True,
+        "hasRefreshToken": True,
+        "ready": False,
+    }), patch.object(bridge, "_trigger_background_refresh") as mock_bg:
+        st = bridge.check_auth_status()
+    assert st["connected"] is True
+    assert st["expired"] is False
+    mock_bg.assert_called_once()
+
+    # 2. On trackstack.app before first API call hydrates token -> keeps connected=True
+    with patch.object(bridge, "_eval_js", return_value={
+        "href": "https://my.trackstack.app/inbox",
+        "isLogin": False,
+        "isTrackstackApp": True,
+        "hasAuth": False,
+        "tokenExpired": False,
+        "hasRefreshToken": False,
+        "ready": False,
+    }):
+        st2 = bridge.check_auth_status()
+    assert st2["connected"] is True
+    assert st2["expired"] is False
+
+    # 3. _trpc_request retries once after silent refresh succeeds on HTTP 401
+    responses = iter([
+        {"status": 401, "data": {"error": {"message": "UNAUTHORIZED"}}},
+        {"status": 200, "data": {"result": {"data": {"items": []}}}},
+    ])
+    with patch.object(bridge, "_eval_async_js", side_effect=lambda *a, **k: next(responses)), patch.object(
+        bridge, "_try_silent_refresh", return_value=True
+    ) as mock_refresh:
+        data = bridge._trpc_request("GET", "submissions.listPendingQueueTracks", {"inboxId": "inbox-1"})
+    assert data == {"items": []}
+    mock_refresh.assert_called_once()
+    store.close()
+
+
+
 

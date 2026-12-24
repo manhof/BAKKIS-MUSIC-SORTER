@@ -75,7 +75,9 @@ def test_belter_bridge_handles_malformed_kv_and_expired_jwt_and_401():
     assert st["connected"] is False
     assert st["expired"] is True
 
-    with patch.object(bridge, "_eval_async_js", return_value={"status": 401, "data": None}):
+    with patch.object(bridge, "_eval_async_js", return_value={"status": 401, "data": None}), patch.object(
+        bridge, "_try_silent_refresh", return_value=False
+    ):
         with pytest.raises(BelterAuthExpiredError):
             bridge._api_request("GET", "/onboarding/me")
     assert bridge._auth_expired is True
@@ -226,3 +228,46 @@ def test_belter_bridge_local_download_fallback_flac(tmp_path: Path):
     assert res["delivery"] == "local"
     assert res["path"].endswith(".flac")
     assert Path(res["path"]).is_file()
+
+
+def test_belter_silent_refresh_recovers_from_401_and_status_grace():
+    store = _FakeStorage()
+    store.put_kv("belter_context", {"user_id": 10, "contact_id": 20})
+    bridge = BelterBridge(storage=store)
+    bridge._win = MagicMock()
+
+    # 1. check_auth_status keeps connected=True while refresh hint is present and triggers background refresh
+    with patch.object(bridge, "_eval_js", return_value={
+        "ready": False,
+        "tokenExpired": True,
+        "hasRefreshHint": True,
+        "hasAuth": False,
+        "isLogin": False,
+    }), patch.object(bridge, "_trigger_background_refresh") as mock_bg:
+        st = bridge.check_auth_status()
+    assert st["connected"] is True
+    assert st["expired"] is False
+    mock_bg.assert_called_once()
+
+    # 2. _api_request retries once after silent refresh succeeds on HTTP 401
+    responses = iter([{"status": 401, "data": None}, {"status": 200, "data": {"id": 10}}])
+    with patch.object(bridge, "_eval_async_js", side_effect=lambda *a, **k: next(responses)), patch.object(
+        bridge, "_try_silent_refresh", return_value=True
+    ) as mock_refresh:
+        code, data = bridge._api_request("GET", "/onboarding/me")
+    assert code == 200
+    assert data == {"id": 10}
+    mock_refresh.assert_called_once()
+    assert bridge._auth_expired is False
+
+    # 3. _try_silent_refresh reloads URL, polls until ready, and enforces 60s cooldown
+    bridge._last_refresh_attempt = 0.0
+    poll_states = iter([{"ready": False, "isLogin": False}, {"ready": True, "userId": 10}])
+    with patch("bakkis_sorter.promos.belter.bridge.time.sleep", return_value=None), patch.object(
+        bridge, "_eval_js", side_effect=lambda *a, **k: next(poll_states)
+    ):
+        assert bridge._try_silent_refresh(timeout=5.0) is True
+        # Immediate second call is blocked by the 60s cooldown
+        assert bridge._try_silent_refresh(timeout=5.0) is False
+    bridge._win.load_url.assert_called_once()
+

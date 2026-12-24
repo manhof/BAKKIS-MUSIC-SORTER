@@ -60,6 +60,16 @@ _INTERCEPTOR_JS = """
 
     const href = String(location.href || '');
     const isLogin = /\\/(?:sign-in|login|auth|register|invite)/i.test(href);
+    let hasRefreshHint = false;
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i) || '';
+            if (/(?:refresh|session|remember)/i.test(k) && localStorage.getItem(k)) {
+                hasRefreshHint = true;
+                break;
+            }
+        }
+    } catch (_) {}
     const hasAuth = !!rawToken && !tokenExpired;
     const ready = hasAuth && !isLogin && (Number.isFinite(userId) && userId > 0);
 
@@ -68,6 +78,7 @@ _INTERCEPTOR_JS = """
         isLogin,
         hasAuth,
         tokenExpired,
+        hasRefreshHint,
         ready,
         userId: Number.isFinite(userId) ? userId : null
     };

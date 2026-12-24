@@ -316,7 +316,7 @@ export const SettingsDrawer = {
   renderPromoSettings(box) {
     const el = window.el;
     const S = window.S;
-    const s = S ? S.settings : {};
+    const s = (S && S.settings) || {};
     const api = window.api;
 
     const wrap = el("div", "set-promo-group");
@@ -468,7 +468,7 @@ export const SettingsDrawer = {
   renderItem(item) {
     const el = window.el;
     const S = window.S;
-    const s = S ? S.settings : {};
+    const s = (S && S.settings) || {};
     const row = el("div", item.cls ? `set-row ${item.cls}` : "set-row");
     const id = `set-${item.key}`;
     if (item.type === "bool") {

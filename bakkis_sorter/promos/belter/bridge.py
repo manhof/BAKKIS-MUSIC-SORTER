@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 import urllib.parse
 from pathlib import Path
@@ -76,6 +77,9 @@ class BelterBridge(BaseWebViewBridge):
         self.dropbox_connected: bool = bool(cached.get("dropbox_connected", False))
         self._is_connected: bool = bool(self.user_id and self.contact_id)
         self._auth_expired: bool = False
+        self._last_refresh_attempt: float = 0.0
+        self._refresh_failed: bool = False
+        self._refreshing: bool = False
         rev_kv = self.storage.get_kv("belter_reviewed_track_ids") or {}
         raw_ids = rev_kv.get("ids") if isinstance(rev_kv, dict) else []
         self._reviewed_track_ids: set[int] = {
@@ -117,14 +121,84 @@ class BelterBridge(BaseWebViewBridge):
         if uid and uid != self.user_id:
             self.user_id = uid
             changed = True
-        if st.get("ready"):
-            self._is_connected = True
-            self._auth_expired = False
-        elif st.get("isLogin") or st.get("tokenExpired"):
-            self._is_connected = False
-            self._auth_expired = True
+        with self._lock:
+            if st.get("ready"):
+                self._is_connected = True
+                self._auth_expired = False
+                self._refresh_failed = False
+            elif st.get("isLogin"):
+                self._is_connected = False
+                self._auth_expired = True
+                self._refresh_failed = True
+            elif st.get("tokenExpired") and (not st.get("hasRefreshHint") or self._refresh_failed):
+                self._is_connected = False
+                self._auth_expired = True
         if changed:
             self._save_context()
+
+    def _try_silent_refresh(self, *, timeout: float = 8.0) -> bool:
+        """Reload the hidden Belter WKWebView once (with cooldown) so the SPA can refresh an expired JWT."""
+        now = time.monotonic()
+        with self._lock:
+            win = self._win
+            if win is None:
+                return False
+            if self._refreshing:
+                return False
+            if self._last_refresh_attempt > 0.0 and (now - self._last_refresh_attempt) < 60.0:
+                return False
+            self._refreshing = True
+            self._last_refresh_attempt = now
+        try:
+            load_url = getattr(win, "load_url", None)
+            if callable(load_url):
+                try:
+                    load_url(BELTER_APP_URL)
+                except (AttributeError, RuntimeError) as exc:
+                    logger.debug("Belter silent refresh load_url failed: %s", exc)
+                    with self._lock:
+                        self._refresh_failed = True
+                    return False
+            else:
+                with self._lock:
+                    self._refresh_failed = True
+                return False
+
+            deadline = time.monotonic() + float(timeout)
+            while time.monotonic() < deadline:
+                time.sleep(0.5)
+                try:
+                    st = self._eval_js(_INTERCEPTOR_JS, timeout=3.0, visible=False) or {}
+                except (SessionError, TimeoutError):
+                    continue
+                if isinstance(st, dict):
+                    if st.get("ready"):
+                        self._sync_state_from_js(st)
+                        logger.info("Belter Promo JWT refreshed silently.")
+                        return True
+                    if st.get("isLogin"):
+                        self._sync_state_from_js(st)
+                        return False
+            with self._lock:
+                self._refresh_failed = True
+            return False
+        finally:
+            with self._lock:
+                self._refreshing = False
+
+    def _trigger_background_refresh(self) -> None:
+        """Kick off a non-blocking silent refresh if one is not already running or in cooldown."""
+        now = time.monotonic()
+        with self._lock:
+            if self._win is None or self._refreshing:
+                return
+            if self._last_refresh_attempt > 0.0 and (now - self._last_refresh_attempt) < 60.0:
+                return
+        threading.Thread(
+            target=self._try_silent_refresh,
+            daemon=True,
+            name="belter-silent-refresh",
+        ).start()
 
     def _auth_state_dict(self, *, connected: bool, window_open: bool) -> dict[str, Any]:
         return BelterAuthState(
@@ -147,10 +221,17 @@ class BelterBridge(BaseWebViewBridge):
             st = self._eval_js(_INTERCEPTOR_JS, timeout=3.0, visible=False) or {}
             self._sync_state_from_js(st)
             ready = bool(st.get("ready"))
-            if not ready and (st.get("isLogin") or st.get("tokenExpired") or not st.get("hasAuth")):
-                self._is_connected = False
-                if st.get("isLogin") or st.get("tokenExpired"):
+            if not ready:
+                if st.get("isLogin"):
+                    self._is_connected = False
                     self._auth_expired = True
+                elif st.get("tokenExpired") and st.get("hasRefreshHint") and not self._refresh_failed:
+                    self._trigger_background_refresh()
+                    return self._auth_state_dict(connected=True, window_open=True)
+                elif st.get("tokenExpired") or not st.get("hasAuth"):
+                    self._is_connected = False
+                    if st.get("tokenExpired"):
+                        self._auth_expired = True
             if ready and self._login_window_shown:
                 try:
                     self._login_window_shown = False
@@ -215,11 +296,18 @@ class BelterBridge(BaseWebViewBridge):
     ) -> tuple[int, Any]:
         """Execute an authenticated REST request inside the Belter WKWebView under rate-limit + backoff."""
 
+        retried_after_refresh = False
+
         def do_call() -> tuple[int, Any]:
+            nonlocal retried_after_refresh
             async_js = build_belter_async_fetch_js(api_base_url=self.api_base_url, method=method, path=path, payload=payload)
             sync_js = build_belter_sync_request_js(api_base_url=self.api_base_url, method=method, path=path, payload=payload)
             res = self._eval_async_js(async_js, sync_fallback=sync_js, timeout=25.0) or {}
             status = int(res.get("status") or 0)
+            if status == 401 and not retried_after_refresh and self._try_silent_refresh():
+                retried_after_refresh = True
+                res = self._eval_async_js(async_js, sync_fallback=sync_js, timeout=25.0) or {}
+                status = int(res.get("status") or 0)
             if status in (401, 403):
                 self._mark_auth_expired(f"HTTP {status} on {method} {path}")
                 raise BelterAuthExpiredError(f"Belter Promo session expired (HTTP {status}) — please sign in again.")

@@ -100,6 +100,7 @@ _INTERCEPTOR_JS = """
 
     // 2. Also inspect localStorage for activeWorkspaceId and Cognito tokens
     let cognitoToken = null;
+    let hasRefreshToken = false;
     let lsWorkspaceId = null;
     try {
         lsWorkspaceId = localStorage.getItem('activeWorkspaceId') || null;
@@ -108,6 +109,9 @@ _INTERCEPTOR_JS = """
             const v = localStorage.getItem(k) || '';
             if (k.includes('CognitoIdentityServiceProvider') && (k.endsWith('.idToken') || k.endsWith('.accessToken'))) {
                 if (!cognitoToken || k.endsWith('.idToken')) cognitoToken = v;
+            }
+            if (k.includes('CognitoIdentityServiceProvider') && k.endsWith('.refreshToken') && v) {
+                hasRefreshToken = true;
             }
         }
     } catch (_) {}
@@ -140,13 +144,16 @@ _INTERCEPTOR_JS = """
 
     const href = String(location.href || '');
     const isLogin = href.includes('/auth/') || href.includes('/login') || href.includes('/signin') || href.includes('/onboarding');
+    const isTrackstackApp = !isLogin && href.includes('trackstack.app');
     const hasAuth = Boolean(activeToken && !tokenExpired);
     return {
         href,
         isLogin,
+        isTrackstackApp,
         hasAuth,
         tokenExpired,
-        ready: !isLogin && href.includes('trackstack.app') && hasAuth,
+        hasRefreshToken,
+        ready: isTrackstackApp && hasAuth,
         apiBaseUrl: window.__bakkis_ts.apiBaseUrl,
         workspaceId: resolvedWsId,
         inboxId: window.__bakkis_ts.inboxId,

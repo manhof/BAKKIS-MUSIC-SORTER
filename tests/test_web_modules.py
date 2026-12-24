@@ -89,6 +89,40 @@ def test_es_module_relative_imports_resolve() -> None:
             )
 
 
+def test_es_module_named_imports_match_exports() -> None:
+    """Verify every named symbol in `import { A, B } from './mod.js'` is exported by `./mod.js`."""
+    export_decl_re = re.compile(r"export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z0-9_$]+)")
+    export_block_re = re.compile(r"export\s*\{([^}]+)\}")
+    named_import_re = re.compile(r"""import\s*\{([^}]+)\}\s*from\s*['"](\.\.?\/[^'"]+)['"]""")
+
+    exports_by_file: dict[Path, set[str]] = {}
+    for mod in EXPECTED_MODULES:
+        p = (WEB_DIR / mod).resolve()
+        txt = p.read_text(encoding="utf-8")
+        names = set(export_decl_re.findall(txt))
+        for blk in export_block_re.findall(txt):
+            for item in blk.split(","):
+                item = item.strip()
+                if item:
+                    names.add(item.split(" as ")[-1].strip())
+        exports_by_file[p] = names
+
+    for mod in EXPECTED_MODULES:
+        p = (WEB_DIR / mod).resolve()
+        txt = p.read_text(encoding="utf-8")
+        for blk, target in named_import_re.findall(txt):
+            resolved = (p.parent / target).resolve()
+            avail = exports_by_file.get(resolved, set())
+            for item in blk.split(","):
+                item = item.strip()
+                if not item:
+                    continue
+                orig = item.split(" as ")[0].strip()
+                assert orig in avail, (
+                    f"In {mod}: named import '{orig}' is not exported by '{target}' (available: {sorted(avail)})"
+                )
+
+
 def test_index_html_loads_app_and_panels_as_es_module() -> None:
     index_html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
     assert '<script type="module" src="/static/app.js"></script>' in index_html

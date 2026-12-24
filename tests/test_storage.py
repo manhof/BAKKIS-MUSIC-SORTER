@@ -373,7 +373,7 @@ def test_inplace_db_migration_and_keychain_fallback(tmp_path: Path, monkeypatch)
     assert new_store.get_kv("token_state") == {"ok": True}
     new_store.close()
 
-    # 2. Keychain fallback: missing new service -> reads legacy service -> writes to new service
+    # 2. Keychain fallback: missing new service -> reads legacy service -> writes to new service via Security.framework
     monkeypatch.delenv("MUSIC_SORTER_MASTER_KEY", raising=False)
     monkeypatch.delenv("BAKKIS_MASTER_KEY", raising=False)
     monkeypatch.delenv("MUSIC_SORTER_CONFIG_DIR", raising=False)
@@ -382,23 +382,98 @@ def test_inplace_db_migration_and_keychain_fallback(tmp_path: Path, monkeypatch)
 
     legacy_secret = b"L" * 32
     b64_legacy = base64.urlsafe_b64encode(legacy_secret).decode("ascii")
-    calls = []
+    written: list[tuple[str, str, str]] = []
 
-    def fake_run(cmd, **kwargs):
-        calls.append(cmd)
-        if cmd[1] == "find-generic-password" and crypto.KEYCHAIN_SERVICE in cmd:
-            return subprocess.CompletedProcess(cmd, 44, stdout="", stderr="not found")
-        if cmd[1] == "find-generic-password" and crypto.LEGACY_KEYCHAIN_SERVICE in cmd:
-            return subprocess.CompletedProcess(cmd, 0, stdout=b64_legacy + "\n", stderr="")
-        if cmd[1] == "add-generic-password" and crypto.KEYCHAIN_SERVICE in cmd:
-            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
-        return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="unexpected")
+    def fake_read(service: str, account: str):
+        if service == crypto.KEYCHAIN_SERVICE:
+            return None
+        if service == crypto.LEGACY_KEYCHAIN_SERVICE:
+            return b64_legacy
+        return None
 
-    monkeypatch.setattr(crypto.subprocess, "run", fake_run)
+    def fake_write(service: str, account: str, secret: str) -> bool:
+        written.append((service, account, secret))
+        return True
+
+    monkeypatch.setattr(crypto, "read_generic_password", fake_read)
+    monkeypatch.setattr(crypto, "write_generic_password", fake_write)
     loaded = crypto.get_or_create_master_key()
     assert loaded == legacy_secret
-    assert any(c[1] == "add-generic-password" and crypto.KEYCHAIN_SERVICE in c for c in calls)
+    assert written == [(crypto.KEYCHAIN_SERVICE, crypto.KEYCHAIN_ACCOUNT, b64_legacy)]
     monkeypatch.setattr(crypto, "_CACHED_MASTER_KEY", None)
+
+
+def test_security_framework_keychain_write_update_and_legacy_read_fallback(monkeypatch):
+    """Verify native Security.framework handles add/update in-process without subprocess writes,
+    and falls back to read-only CLI lookup only when an existing item returns interaction-not-allowed."""
+    import ctypes
+    import subprocess
+    from bakkis_sorter.storage import keychain
+
+    stored: dict[tuple[bytes, bytes], bytes] = {}
+    freed: list[int] = []
+    released: list[int] = []
+    cli_calls: list[list[str]] = []
+
+    class FakeSec:
+        def SecKeychainAddGenericPassword(self, kc, svc_len, svc, acc_len, acc, pwd_len, pwd, item_ref):
+            key = (svc, acc)
+            if key in stored:
+                return keychain._ERR_SEC_DUPLICATE_ITEM
+            stored[key] = bytes(pwd)
+            return keychain._ERR_SEC_SUCCESS
+
+        def SecKeychainFindGenericPassword(self, kc, svc_len, svc, acc_len, acc, pwd_len_ptr, pwd_ptr, item_ref_ptr):
+            key = (svc, acc)
+            if svc == b"legacy.acl.item":
+                return keychain._ERR_SEC_INTERACTION_NOT_ALLOWED
+            if key not in stored:
+                return -25300
+            if item_ref_ptr is not None:
+                item_ref_ptr._obj.value = 0x1234
+                return keychain._ERR_SEC_SUCCESS
+            buf = ctypes.create_string_buffer(stored[key])
+            self._keep = buf  # keep alive during test read
+            pwd_len_ptr._obj.value = len(stored[key])
+            pwd_ptr._obj.value = ctypes.addressof(buf)
+            return keychain._ERR_SEC_SUCCESS
+
+        def SecKeychainItemModifyAttributesAndData(self, item_ref, attr_list, pwd_len, pwd):
+            assert item_ref.value == 0x1234
+            stored[(b"com.test.svc", b"acct")] = bytes(pwd)
+            return keychain._ERR_SEC_SUCCESS
+
+        def SecKeychainItemFreeContent(self, attr_list, data_ptr):
+            freed.append(int(data_ptr.value or 0))
+            return 0
+
+    class FakeCF:
+        def CFRelease(self, ref):
+            released.append(int(ref.value or 0))
+
+    def fake_run(cmd, **kwargs):
+        cli_calls.append(cmd)
+        if cmd[:2] == ["/usr/bin/security", "find-generic-password"] and "legacy.acl.item" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, stdout="legacy-value\n", stderr="")
+        raise AssertionError(f"Unexpected subprocess call: {cmd}")
+
+    monkeypatch.setattr(keychain, "_get_security_libs", lambda: (FakeSec(), FakeCF()))
+    monkeypatch.setattr(keychain.subprocess, "run", fake_run)
+
+    # 1. Add + read + update (duplicate path) all happen in-process with zero subprocess calls
+    assert keychain.write_generic_password("com.test.svc", "acct", "secret-1") is True
+    assert keychain.read_generic_password("com.test.svc", "acct") == "secret-1"
+    assert len(freed) == 1
+    assert keychain.write_generic_password("com.test.svc", "acct", "secret-2") is True
+    assert released == [0x1234]
+    assert keychain.read_generic_password("com.test.svc", "acct") == "secret-2"
+    assert cli_calls == []
+
+    # 2. Legacy ACL item falls back to read-only CLI lookup
+    assert keychain.read_generic_password("legacy.acl.item", "acct") == "legacy-value"
+    assert len(cli_calls) == 1
+    assert cli_calls[0][:2] == ["/usr/bin/security", "find-generic-password"]
+
 
 
 

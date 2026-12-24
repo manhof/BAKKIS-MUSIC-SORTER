@@ -10,12 +10,12 @@ import hmac
 import json
 import os
 import secrets
-import subprocess
 import threading
 from pathlib import Path
 from typing import Any, Optional
 
 from ..config import config_dir
+from .keychain import read_generic_password, write_generic_password
 
 KEYCHAIN_SERVICE = "com.musicsorter.app"
 LEGACY_KEYCHAIN_SERVICE = "com.bakkis.music-sorter"
@@ -159,45 +159,19 @@ _CACHED_MASTER_KEY: Optional[bytes] = None
 
 def _read_keychain_key(service: str) -> Optional[bytes]:
     try:
-        res = subprocess.run(
-            ["security", "find-generic-password", "-s", service, "-a", KEYCHAIN_ACCOUNT, "-w"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-        if res.returncode == 0 and res.stdout.strip():
-            decoded = base64.urlsafe_b64decode(res.stdout.strip().encode("ascii"))
+        raw_b64 = read_generic_password(service, KEYCHAIN_ACCOUNT)
+        if raw_b64:
+            decoded = base64.urlsafe_b64decode(raw_b64.encode("ascii"))
             if len(decoded) == 32:
                 return decoded
-    except (subprocess.SubprocessError, OSError, ValueError):
+    except ValueError:
         pass
     return None
 
 
 def _write_keychain_key(service: str, key: bytes) -> bool:
     b64_key = base64.urlsafe_b64encode(key).decode("ascii")
-    try:
-        res = subprocess.run(
-            [
-                "security",
-                "add-generic-password",
-                "-U",
-                "-s",
-                service,
-                "-a",
-                KEYCHAIN_ACCOUNT,
-                "-w",
-                b64_key,
-            ],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-        return res.returncode == 0
-    except (subprocess.SubprocessError, OSError):
-        return False
+    return write_generic_password(service, KEYCHAIN_ACCOUNT, b64_key)
 
 
 def _write_key_file_0600(key_file: Path, b64_key: str) -> None:

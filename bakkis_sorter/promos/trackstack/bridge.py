@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -64,6 +65,9 @@ class TrackstackBridge(BaseWebViewBridge):
         self.downloaded_stack_id: Optional[str] = cached_ctx.get("downloaded_stack_id")
         self._is_connected: bool = bool(self.workspace_id and self.inbox_id)
         self._auth_expired: bool = False
+        self._last_refresh_attempt: float = 0.0
+        self._refresh_failed: bool = False
+        self._refreshing: bool = False
 
     def _mark_auth_expired(self, reason: str = "") -> None:
         with self._lock:
@@ -99,14 +103,84 @@ class TrackstackBridge(BaseWebViewBridge):
         if st.get("userId") and st["userId"] != self.user_id:
             self.user_id = str(st["userId"])
             changed = True
-        if st.get("ready"):
-            self._is_connected = True
-            self._auth_expired = False
-        elif st.get("isLogin") or st.get("tokenExpired"):
-            self._is_connected = False
-            self._auth_expired = True
+        with self._lock:
+            if st.get("ready"):
+                self._is_connected = True
+                self._auth_expired = False
+                self._refresh_failed = False
+            elif st.get("isLogin"):
+                self._is_connected = False
+                self._auth_expired = True
+                self._refresh_failed = True
+            elif st.get("tokenExpired") and (not st.get("hasRefreshToken") or self._refresh_failed):
+                self._is_connected = False
+                self._auth_expired = True
         if changed:
             self._save_context()
+
+    def _try_silent_refresh(self, *, timeout: float = 8.0) -> bool:
+        """Reload the hidden Trackstack WKWebView once (with cooldown) so Cognito refreshes an expired idToken."""
+        now = time.monotonic()
+        with self._lock:
+            win = self._win
+            if win is None or self._refreshing:
+                return False
+            if self._last_refresh_attempt > 0.0 and (now - self._last_refresh_attempt) < 60.0:
+                return False
+            self._refreshing = True
+            self._last_refresh_attempt = now
+        try:
+            load_url = getattr(win, "load_url", None)
+            if callable(load_url):
+                try:
+                    load_url(TRACKSTACK_APP_URL)
+                except (AttributeError, RuntimeError) as exc:
+                    logger.debug("Trackstack silent refresh load_url failed: %s", exc)
+                    with self._lock:
+                        self._refresh_failed = True
+                    return False
+            else:
+                with self._lock:
+                    self._refresh_failed = True
+                return False
+
+            deadline = time.monotonic() + float(timeout)
+            while time.monotonic() < deadline:
+                time.sleep(0.5)
+                try:
+                    st = self._eval_js(_INTERCEPTOR_JS, timeout=3.0, visible=False) or {}
+                except (SessionError, TimeoutError):
+                    continue
+                if isinstance(st, dict):
+                    if st.get("ready"):
+                        self._sync_state_from_js(st)
+                        logger.info("Trackstack Cognito idToken refreshed silently.")
+                        return True
+                    if st.get("isLogin"):
+                        self._sync_state_from_js(st)
+                        return False
+            with self._lock:
+                self._refresh_failed = True
+                self._is_connected = False
+                self._auth_expired = True
+            return False
+        finally:
+            with self._lock:
+                self._refreshing = False
+
+    def _trigger_background_refresh(self) -> None:
+        """Kick off a non-blocking silent refresh if not already running or in cooldown."""
+        now = time.monotonic()
+        with self._lock:
+            if self._win is None or self._refreshing:
+                return
+            if self._last_refresh_attempt > 0.0 and (now - self._last_refresh_attempt) < 60.0:
+                return
+        threading.Thread(
+            target=self._try_silent_refresh,
+            daemon=True,
+            name="trackstack-silent-refresh",
+        ).start()
 
     def check_auth_status(self) -> dict:
         """Non-blocking check returning TrackstackAuthState dictionary without popping a window."""
@@ -126,10 +200,25 @@ class TrackstackBridge(BaseWebViewBridge):
             st = self._eval_js(_INTERCEPTOR_JS, timeout=3.0, visible=False) or {}
             self._sync_state_from_js(st)
             ready = bool(st.get("ready"))
-            if not ready and (st.get("isLogin") or st.get("tokenExpired") or not st.get("hasAuth")):
-                self._is_connected = False
-                if st.get("isLogin") or st.get("tokenExpired"):
+            connected = ready
+            if not ready:
+                if st.get("isLogin"):
+                    self._is_connected = False
                     self._auth_expired = True
+                    connected = False
+                elif st.get("hasRefreshToken") and not self._refresh_failed:
+                    # Cognito idToken expired (~1h) or hydrating while refreshToken is still valid:
+                    # keep showing connected and refresh silently in the background.
+                    self._trigger_background_refresh()
+                    connected = True
+                elif st.get("isTrackstackApp") and not st.get("tokenExpired") and self._is_connected and not self._auth_expired:
+                    # On trackstack.app before first .lambda-url. fetch or cookie hydration finishes.
+                    connected = True
+                elif st.get("tokenExpired") or not st.get("hasAuth"):
+                    self._is_connected = False
+                    if st.get("tokenExpired"):
+                        self._auth_expired = True
+                    connected = False
             if ready and self._login_window_shown:
                 try:
                     self._login_window_shown = False
@@ -137,7 +226,7 @@ class TrackstackBridge(BaseWebViewBridge):
                 except (AttributeError, RuntimeError) as hide_err:
                     logger.debug("Could not hide Trackstack login window: %s", hide_err)
             return TrackstackAuthState(
-                connected=ready,
+                connected=connected,
                 window_open=True,
                 workspace_id=self.workspace_id,
                 inbox_id=self.inbox_id,
@@ -215,7 +304,10 @@ class TrackstackBridge(BaseWebViewBridge):
     ) -> Any:
         """Execute an authenticated tRPC request inside the Trackstack WKWebView under rate-limit + backoff."""
 
+        retried_after_refresh = False
+
         def do_call() -> Any:
+            nonlocal retried_after_refresh
             async_js = build_trpc_async_fetch_js(
                 api_base_url=self.api_base_url,
                 workspace_id=self.workspace_id,
@@ -232,6 +324,22 @@ class TrackstackBridge(BaseWebViewBridge):
             )
             res = self._eval_async_js(async_js, sync_fallback=sync_js, timeout=20.0) or {}
             status = int(res.get("status") or 0)
+            body = res.get("data")
+
+            def _is_trpc_unauth(b: Any) -> bool:
+                if isinstance(b, dict) and isinstance(b.get("error"), dict):
+                    ed = b["error"].get("data")
+                    ec = str((ed.get("code") if isinstance(ed, dict) else None) or b["error"].get("message") or "").upper()
+                    return "UNAUTHORIZED" in ec
+                return False
+
+            if (status == 401 or (200 <= status < 300 and _is_trpc_unauth(body))) and not retried_after_refresh:
+                if self._try_silent_refresh():
+                    retried_after_refresh = True
+                    res = self._eval_async_js(async_js, sync_fallback=sync_js, timeout=20.0) or {}
+                    status = int(res.get("status") or 0)
+                    body = res.get("data")
+
             if status in (401, 403):
                 self._mark_auth_expired(f"HTTP {status} on {method} /{procedure}")
                 raise TrackstackAuthExpiredError(
@@ -245,19 +353,11 @@ class TrackstackBridge(BaseWebViewBridge):
                 )
             if status < 200 or status >= 300:
                 raise SessionError(f"Trackstack HTTP {status} on {method} /{procedure}")
-            body = res.get("data")
-            if isinstance(body, dict) and isinstance(body.get("error"), dict):
-                err_data = body["error"].get("data")
-                err_code = str(
-                    (err_data.get("code") if isinstance(err_data, dict) else None)
-                    or body["error"].get("message")
-                    or ""
-                ).upper()
-                if "UNAUTHORIZED" in err_code:
-                    self._mark_auth_expired(f"tRPC UNAUTHORIZED on {method} /{procedure}")
-                    raise TrackstackAuthExpiredError(
-                        "Trackstack session expired — please sign in again."
-                    )
+            if _is_trpc_unauth(body):
+                self._mark_auth_expired(f"tRPC UNAUTHORIZED on {method} /{procedure}")
+                raise TrackstackAuthExpiredError(
+                    "Trackstack session expired — please sign in again."
+                )
             if isinstance(body, dict) and "result" in body and isinstance(body["result"], dict):
                 return body["result"].get("data")
             return body
