@@ -164,5 +164,5 @@ class CommentPool:
             from ..safe_fs import atomic_write_text
 
             atomic_write_text(self.path, DEFAULT_COMMENTS_TEXT)
-        subprocess.Popen(["open", "-t", str(self.path)])
+        subprocess.Popen(["/usr/bin/open", "-t", str(self.path)])
         return str(self.path)

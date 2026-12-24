@@ -15,10 +15,12 @@ from typing import Optional
 from ...logger import get_logger
 from ...ratelimit import RateLimitError
 from ...session import SessionError
+from ...url_safety import is_public_http_url, redact_url_for_log
 from ..inflyte import cache_dir
 from ..models import InflyteTrack
 
 logger = get_logger("inflyte")
+_MAX_STASH_FILE_BYTES = 50 * 1024 * 1024  # 50 MB ceiling for preview audio / cover art
 
 
 class SessionStashMixin:
@@ -33,6 +35,9 @@ class SessionStashMixin:
     def _download_file(self, url: str, dest: Path) -> Optional[Path]:
         if dest.is_file() and dest.stat().st_size > 0:
             return dest
+        if not is_public_http_url(url, require_https=True):
+            logger.warning("Refusing unsafe preview download URL: %s", redact_url_for_log(url))
+            return None
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_name(dest.name + f".{uuid.uuid4().hex[:6]}.tmp")
         try:
@@ -40,13 +45,21 @@ class SessionStashMixin:
                 url,
                 headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"},
             )
+            written = 0
             with urllib.request.urlopen(req, timeout=30) as resp, open(tmp, "wb") as out:
-                shutil.copyfileobj(resp, out)
-            if tmp.stat().st_size > 0:
+                while True:
+                    chunk = resp.read(64 * 1024)
+                    if not chunk:
+                        break
+                    written += len(chunk)
+                    if written > _MAX_STASH_FILE_BYTES:
+                        raise ValueError("Preview file exceeded safety size cap")
+                    out.write(chunk)
+            if written > 0:
                 os.replace(tmp, dest)
                 return dest
-        except (urllib.error.URLError, OSError, TimeoutError) as exc:
-            logger.debug("Non-fatal: download preview file %s failed: %s", url, exc)
+        except (urllib.error.URLError, OSError, TimeoutError, ValueError) as exc:
+            logger.debug("Non-fatal: download preview file %s failed: %s", redact_url_for_log(url), exc)
         finally:
             if tmp.exists():
                 try:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
-import shutil
+import re
 import urllib.error
 import urllib.request
 import uuid
@@ -13,10 +13,13 @@ from typing import Optional
 
 from ...config import config_dir
 from ...logger import get_logger
+from ...url_safety import is_public_http_url, redact_url_for_log
 
 logger = get_logger("trackstack")
 
 DEFAULT_PROMO_DOWNLOAD_DIR = "~/Downloads"
+MAX_DOWNLOAD_BYTES = 500 * 1024 * 1024  # 500 MB ceiling for lossless WAV/AIFF downloads
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def trackstack_cache_dir() -> Path:
@@ -59,14 +62,24 @@ def unique_download_dest(folder: Path, filename: str) -> Path:
     from ... import library
 
     folder.mkdir(parents=True, exist_ok=True)
-    clean_name = os.path.basename(str(filename or "").strip()).replace("/", "-").replace("\\", "-").replace("\x00", "")
-    if not clean_name or clean_name.startswith("."):
+    raw = _CONTROL_CHARS_RE.sub("", str(filename or "").strip())
+    clean_name = os.path.basename(raw).replace("/", "-").replace("\\", "-").strip()
+    if not clean_name or clean_name.startswith(".") or clean_name in (".", ".."):
         clean_name = f"trackstack_{uuid.uuid4().hex[:8]}.wav"
-    return library.reserve_destination(folder, clean_name)
+    reserved = library.reserve_destination(folder, clean_name)
+    if not reserved.resolve().is_relative_to(folder.resolve()):
+        try:
+            reserved.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise ValueError("Refusing download destination outside target folder")
+    return reserved
 
 
-def download_presigned_file(url: str, dest: Path) -> Optional[Path]:
+def download_presigned_file(url: str, dest: Path, *, max_bytes: int = MAX_DOWNLOAD_BYTES) -> Optional[Path]:
     """Atomically stream a full-quality Trackstack file to ``dest`` without overwriting existing files."""
+    if not is_public_http_url(url, require_https=True):
+        raise ValueError("Refusing non-HTTPS or private download URL")
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(f".{dest.name}.{uuid.uuid4().hex[:8]}.part")
     try:
@@ -74,9 +87,17 @@ def download_presigned_file(url: str, dest: Path) -> Optional[Path]:
             url,
             headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"},
         )
+        written = 0
         with urllib.request.urlopen(req, timeout=120) as resp, open(tmp, "wb") as out:
-            shutil.copyfileobj(resp, out, length=256 * 1024)
-        if tmp.stat().st_size > 0:
+            while True:
+                chunk = resp.read(256 * 1024)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if max_bytes > 0 and written > max_bytes:
+                    raise ValueError(f"Download exceeded {max_bytes} byte safety limit")
+                out.write(chunk)
+        if written > 0:
             os.replace(tmp, dest)
             return dest
         # Empty download: clean up temp file and any empty O_EXCL placeholder
@@ -84,8 +105,8 @@ def download_presigned_file(url: str, dest: Path) -> Optional[Path]:
             tmp.unlink()
         if dest.exists() and dest.stat().st_size == 0:
             dest.unlink()
-    except (urllib.error.URLError, OSError, TimeoutError) as exc:
-        logger.error("Download failed for Trackstack URL %s -> %s: %s", url, dest, exc, exc_info=True)
+    except (urllib.error.URLError, OSError, TimeoutError, ValueError) as exc:
+        logger.error("Download failed for Trackstack URL %s -> %s: %s", redact_url_for_log(url), dest, exc, exc_info=True)
         for p in (tmp, dest):
             try:
                 if p.exists() and (p == tmp or p.stat().st_size == 0):

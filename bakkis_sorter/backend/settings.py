@@ -152,7 +152,7 @@ class SettingsApiMixin:
         return True
 
     def _open_external(self, url: str) -> None:
-        subprocess.Popen(["open", url])
+        subprocess.Popen(["/usr/bin/open", url])
 
     # ------------------------------------------------------------------ listen mode (Discover; never moves files)
 

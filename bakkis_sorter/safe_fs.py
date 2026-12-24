@@ -41,7 +41,7 @@ def move_to_trash(path: Path) -> bool:
     try:
         res = subprocess.run(
             [
-                "osascript",
+                "/usr/bin/osascript",
                 "-e",
                 "on run argv",
                 "-e",

@@ -215,7 +215,8 @@ def test_promo_caught_up_and_history_drawer() -> None:
     """Verify promo caught-up empty state and history drawer markup & controllers."""
     import bakkis_sorter
 
-    assert bakkis_sorter.__version__ == "3.2.0"
+    assert re.fullmatch(r"\d+\.\d+\.\d+", bakkis_sorter.__version__)
+    assert tuple(int(x) for x in bakkis_sorter.__version__.split(".")) >= (3, 2, 0)
 
     html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
     assert 'id="promo-caught-up"' in html

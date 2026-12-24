@@ -286,7 +286,7 @@ class LibraryApiMixin:
         p = self.audio_path(str(track_id))
         if p is None or not p.exists():
             raise ApiError("The file is not there any more", 404)
-        subprocess.Popen(["open", "-R", str(p)])
+        subprocess.Popen(["/usr/bin/open", "-R", str(p)])
         return str(p)
 
     def api_reveal(self, target: str = "sorted") -> str:
@@ -308,7 +308,7 @@ class LibraryApiMixin:
         return str(path)
 
     def _open_in_finder(self, path: Path) -> None:
-        subprocess.Popen(["open", str(path)])
+        subprocess.Popen(["/usr/bin/open", str(path)])
 
     # ------------------------------------------------------------------ history across sessions
 

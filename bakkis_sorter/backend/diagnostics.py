@@ -94,4 +94,4 @@ class DiagnosticsApiMixin:
         return {"report": report_text, "copied": True}
 
     def _copy_to_clipboard(self, text: str) -> None:
-        subprocess.run(["pbcopy"], input=text.encode("utf-8"), check=False)
+        subprocess.run(["/usr/bin/pbcopy"], input=text.encode("utf-8"), check=False)

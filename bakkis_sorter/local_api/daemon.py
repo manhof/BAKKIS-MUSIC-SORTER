@@ -165,8 +165,8 @@ def install_daemon(*, cfg_dir: Optional[Path] = None, run_launchctl: bool = True
         plistlib.dump(payload, f)
     if run_launchctl and sys.platform == "darwin":
         domain = _launchctl_domain()
-        subprocess.run(["launchctl", "bootout", f"{domain}/{DAEMON_LABEL}"], capture_output=True, check=False)
-        res = subprocess.run(["launchctl", "bootstrap", domain, str(target)], capture_output=True, text=True, check=False)
+        subprocess.run(["/bin/launchctl", "bootout", f"{domain}/{DAEMON_LABEL}"], capture_output=True, check=False)
+        res = subprocess.run(["/bin/launchctl", "bootstrap", domain, str(target)], capture_output=True, text=True, check=False)
         if res.returncode != 0:
             return {"installed": True, "loaded": False, "error": (res.stderr or res.stdout).strip(), "plist": str(target)}
     return {"installed": True, "loaded": True, "plist": str(target)}
@@ -177,7 +177,7 @@ def uninstall_daemon(*, cfg_dir: Optional[Path] = None, run_launchctl: bool = Tr
     target = plist_path()
     if run_launchctl and sys.platform == "darwin":
         domain = _launchctl_domain()
-        subprocess.run(["launchctl", "bootout", f"{domain}/{DAEMON_LABEL}"], capture_output=True, check=False)
+        subprocess.run(["/bin/launchctl", "bootout", f"{domain}/{DAEMON_LABEL}"], capture_output=True, check=False)
     removed = False
     if target.exists():
         try:

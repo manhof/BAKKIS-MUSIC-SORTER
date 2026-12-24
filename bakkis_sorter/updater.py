@@ -138,7 +138,7 @@ class Installer:
                  unzip: Optional[Callable[[Path, Path], None]] = None) -> None:
         self.bundle = bundle
         self._opener = opener
-        self._unzip = unzip or (lambda z, d: subprocess.run(["ditto", "-x", "-k", str(z), str(d)], check=True, capture_output=True))
+        self._unzip = unzip or (lambda z, d: subprocess.run(["/usr/bin/ditto", "-x", "-k", str(z), str(d)], check=True, capture_output=True))
         self._lock = threading.Lock()
         self.state: dict = {"status": "idle", "progress": 0.0, "error": None, "version": None}
         self._staging: Optional[Path] = None
@@ -226,7 +226,7 @@ class Installer:
         finally:
             _end_activity(activity)
 
-    def restart(self, pid: Optional[int] = None, open_cmd: str = "open") -> Path:
+    def restart(self, pid: Optional[int] = None, open_cmd: str = "/usr/bin/open") -> Path:
         """Start the swap helper (it waits for this process to exit). Returns the script path."""
         with self._lock:  # exactly one helper, even if Update is confirmed twice at once
             if self.state["status"] != "ready" or self._new_app is None or self._staging is None or self.bundle is None:
